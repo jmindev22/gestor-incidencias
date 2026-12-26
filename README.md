@@ -2,7 +2,7 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. De momento la aplicación arranca, se conecta a la base de datos y muestra cuántas incidencias hay abiertas.
+**Estado:** en desarrollo. De momento se puede crear una cuenta, iniciar sesión y ver cuántas incidencias hay abiertas.
 
 ## Tecnologías
 
@@ -28,7 +28,7 @@ Necesitas Python 3.10 o superior y PostgreSQL, con su carpeta `bin` en el PATH. 
    psql -U postgres -h localhost -f sql/crear_bd.sql
    ```
 
-3. Copia `.env.example` como `.env`:
+3. Copia `.env.example` como `.env` y cambia el valor de `SECRET_KEY`:
 
    ```powershell
    Copy-Item .env.example .env
@@ -47,6 +47,12 @@ Necesitas Python 3.10 o superior y PostgreSQL, con su carpeta `bin` en el PATH. 
 ```
 
 La aplicación queda disponible en http://127.0.0.1:5000.
+
+Hay dos roles: empleado y técnico. Las cuentas creadas desde la web son siempre de empleado. Para crear un técnico:
+
+```powershell
+.venv\Scripts\python -m flask --app gestor crear-tecnico
+```
 
 ## Tests
 
