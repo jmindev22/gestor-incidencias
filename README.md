@@ -2,17 +2,18 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. De momento están la estructura del proyecto y las tablas de la base de datos.
+**Estado:** en desarrollo. De momento la aplicación arranca, se conecta a la base de datos y muestra cuántas incidencias hay abiertas.
 
 ## Tecnologías
 
 - Python y Flask
 - PostgreSQL
+- HTML y Bootstrap
 - pytest
 
 ## Instalación
 
-Necesitas Python 3.10 o superior y PostgreSQL. Los comandos son para PowerShell.
+Necesitas Python 3.10 o superior y PostgreSQL, con su carpeta `bin` en el PATH. Los comandos son para PowerShell.
 
 1. Crea el entorno virtual e instala las dependencias:
 
@@ -32,3 +33,25 @@ Necesitas Python 3.10 o superior y PostgreSQL. Los comandos son para PowerShell.
    ```powershell
    Copy-Item .env.example .env
    ```
+
+4. Crea las tablas:
+
+   ```powershell
+   .venv\Scripts\python -m flask --app gestor init-db
+   ```
+
+## Uso
+
+```powershell
+.venv\Scripts\python -m flask --app gestor run
+```
+
+La aplicación queda disponible en http://127.0.0.1:5000.
+
+## Tests
+
+Usan la base de datos `gestor_incidencias_test`, así que no tocan los datos de desarrollo.
+
+```powershell
+.venv\Scripts\python -m pytest
+```
