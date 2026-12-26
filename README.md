@@ -2,15 +2,17 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. Las cuentas y la gestión de incidencias ya funcionan. Falta el inventario de equipos.
+**Estado:** en desarrollo. Las cuentas, las incidencias y el inventario ya funcionan. Faltan el panel principal y la API.
 
 ## Qué se puede hacer
 
-- **Empleados:** abrir incidencias, seguir las suyas, comentarlas y confirmar que están resueltas o reabrirlas.
-- **Técnicos:** ver todas las incidencias, quedarse con las que no tienen técnico y gestionar las suyas: estado, prioridad y paso a otro compañero.
-- **Administradores:** asignar y gestionar cualquier incidencia. No se les pueden asignar a ellos.
+- **Empleados:** abrir incidencias, seguir las suyas, comentarlas, confirmar que están resueltas o reabrirlas, y ver sus equipos.
+- **Técnicos:** ver todas las incidencias, quedarse con las que no tienen técnico y gestionar las suyas: estado, prioridad y paso a otro compañero. También mantienen el inventario.
+- **Administradores:** asignar y gestionar cualquier incidencia, y mantener el inventario. No se les pueden asignar a ellos.
 
 Cada incidencia tiene una línea temporal con todo lo que ha pasado: quién la creó, a quién se asignó, cada cambio de estado o prioridad y los comentarios.
+
+Al abrir una incidencia se puede indicar el equipo afectado, y la ficha de cada equipo muestra las averías que ha tenido.
 
 La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abierta, en curso, resuelta y cerrada.
 
@@ -18,7 +20,7 @@ La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abi
 
 - Python y Flask
 - PostgreSQL
-- HTML y Bootstrap
+- HTML, Bootstrap y Bootstrap Icons
 - pytest
 
 ## Instalación
@@ -63,6 +65,12 @@ Las cuentas creadas desde la web son siempre de empleado. Los técnicos y los ad
 ```powershell
 .venv\Scripts\python -m flask --app gestor crear-tecnico
 .venv\Scripts\python -m flask --app gestor crear-admin
+```
+
+Para tener datos con los que probar, este comando añade 12 equipos de ejemplo al inventario:
+
+```powershell
+.venv\Scripts\python -m flask --app gestor cargar-ejemplos
 ```
 
 ## Tests
