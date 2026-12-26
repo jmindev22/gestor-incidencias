@@ -52,7 +52,7 @@ def test_crear_y_editar_un_equipo(tecnico):
         ({"tipo": "tostadora"}, "Elige el tipo y el estado"),
         ({"estado": "asignado"}, "Elige a quién se asigna"),
         ({"usuario_id": 1}, "no puede tener usuario"),
-        ({"estado": "asignado", "usuario_id": 999}, "no existe"),
+        ({"estado": "asignado", "usuario_id": 999}, "No puedes elegir ese usuario"),
     ],
 )
 def test_equipo_no_valido(tecnico, cambios, mensaje):

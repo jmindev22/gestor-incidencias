@@ -5,8 +5,11 @@ from flask.cli import with_appcontext
 
 from .auth import login_required, soporte_required
 from .db import get_db
+from .listados import buscar, crear_csv, paginar
 
 bp = Blueprint("equipos", __name__, url_prefix="/equipos")
+
+POR_PAGINA = 12
 
 # Nombre de cada tipo y su icono de Bootstrap Icons.
 TIPOS = {
@@ -83,9 +86,9 @@ def equipos_elegibles():
     return get_db().execute(consulta + " ORDER BY codigo", valores).fetchall()
 
 
-@bp.route("/")
-@login_required
-def listado():
+def consulta_listado():
+    """Monta la consulta con la búsqueda y los filtros de la dirección."""
+    texto = request.args.get("buscar", "").strip()
     tipo = request.args.get("tipo")
     estado = request.args.get("estado")
     condiciones = []
@@ -94,6 +97,10 @@ def listado():
     if g.usuario["rol"] == "empleado":
         condiciones.append("e.usuario_id = %s")
         valores.append(g.usuario["id"])
+    if texto:
+        condicion, valor = buscar("e.codigo, e.marca, e.modelo, e.numero_serie, u.nombre", texto)
+        condiciones.append(condicion)
+        valores.append(valor)
     if tipo in TIPOS:
         condiciones.append("e.tipo = %s")
         valores.append(tipo)
@@ -108,8 +115,38 @@ def listado():
     """
     if condiciones:
         consulta += " WHERE " + " AND ".join(condiciones)
-    equipos = get_db().execute(consulta + " ORDER BY e.codigo", valores).fetchall()
-    return render_template("equipos/listado.html", equipos=equipos, tipo=tipo, estado=estado)
+    filtros = {"buscar": texto or None, "tipo": tipo or None, "estado": estado or None}
+    return consulta + " ORDER BY e.codigo", valores, filtros
+
+
+@bp.route("/")
+@login_required
+def listado():
+    consulta, valores, filtros = consulta_listado()
+    equipos, pagina = paginar(consulta, valores, POR_PAGINA)
+    return render_template("equipos/listado.html", equipos=equipos, filtros=filtros, pagina=pagina)
+
+
+@bp.route("/exportar")
+@soporte_required
+def exportar():
+    consulta, valores, _ = consulta_listado()
+    equipos = get_db().execute(consulta, valores).fetchall()
+    cabecera = ["Código", "Tipo", "Marca", "Modelo", "Número de serie", "Estado", "Ubicación", "Usuario"]
+    filas = [
+        (
+            equipo["codigo"],
+            TIPOS[equipo["tipo"]][0],
+            equipo["marca"],
+            equipo["modelo"],
+            equipo["numero_serie"],
+            ESTADOS[equipo["estado"]],
+            equipo["ubicacion"],
+            equipo["usuario"],
+        )
+        for equipo in equipos
+    ]
+    return crear_csv("equipos.csv", cabecera, filas)
 
 
 @bp.route("/<int:equipo_id>")
@@ -125,7 +162,14 @@ def detalle(equipo_id):
     return render_template("equipos/detalle.html", equipo=equipo, incidencias=incidencias)
 
 
-def leer_formulario():
+def usuarios_elegibles(actual=None):
+    """Usuarios activos y, si ya no lo está, el que tiene ahora el equipo."""
+    return get_db().execute(
+        "SELECT id, nombre, activo FROM usuarios WHERE activo OR id = %s ORDER BY nombre", (actual,)
+    ).fetchall()
+
+
+def leer_formulario(usuarios):
     datos = {
         "codigo": request.form["codigo"].strip().upper(),
         "tipo": request.form.get("tipo"),
@@ -143,6 +187,8 @@ def leer_formulario():
         error = "Elige el tipo y el estado."
     elif datos["estado"] == "asignado" and datos["usuario_id"] is None:
         error = "Elige a quién se asigna el equipo."
+    elif datos["usuario_id"] and datos["usuario_id"] not in [usuario["id"] for usuario in usuarios]:
+        error = "No puedes elegir ese usuario."
     elif datos["estado"] not in ("asignado", "en_reparacion") and datos["usuario_id"] is not None:
         error = f"Un equipo con estado «{ESTADOS[datos['estado']]}» no puede tener usuario."
     return datos, error
@@ -153,27 +199,20 @@ def guardar(consulta, valores):
     conexion = get_db()
     try:
         equipo = conexion.execute(consulta, valores).fetchone()
-        conexion.commit()
-        return equipo["id"], None
     except psycopg.errors.UniqueViolation:
-        error = "Ya existe un equipo con ese código o número de serie."
-    except psycopg.errors.ForeignKeyViolation:
-        error = "El usuario elegido no existe."
-    conexion.rollback()
-    return None, error
-
-
-def mostrar_formulario(titulo, datos):
-    usuarios = get_db().execute("SELECT id, nombre FROM usuarios ORDER BY nombre").fetchall()
-    return render_template("equipos/formulario.html", titulo=titulo, datos=datos, usuarios=usuarios)
+        conexion.rollback()
+        return None, "Ya existe un equipo con ese código o número de serie."
+    conexion.commit()
+    return equipo["id"], None
 
 
 @bp.route("/nuevo", methods=("GET", "POST"))
 @soporte_required
 def nuevo():
     datos = {}
+    usuarios = usuarios_elegibles()
     if request.method == "POST":
-        datos, error = leer_formulario()
+        datos, error = leer_formulario(usuarios)
         if error is None:
             equipo_id, error = guardar(
                 """
@@ -188,16 +227,17 @@ def nuevo():
             flash("Equipo creado.", "success")
             return redirect(url_for("equipos.detalle", equipo_id=equipo_id))
         flash(error, "danger")
-    return mostrar_formulario("Nuevo equipo", datos)
+    return render_template("equipos/formulario.html", titulo="Nuevo equipo", datos=datos, usuarios=usuarios)
 
 
 @bp.route("/<int:equipo_id>/editar", methods=("GET", "POST"))
 @soporte_required
 def editar(equipo_id):
     datos = obtener_equipo(equipo_id)
+    usuarios = usuarios_elegibles(datos["usuario_id"])
     titulo = f"Editar {datos['codigo']}"
     if request.method == "POST":
-        datos, error = leer_formulario()
+        datos, error = leer_formulario(usuarios)
         if error is None:
             _, error = guardar(
                 """
@@ -214,7 +254,7 @@ def editar(equipo_id):
             flash("Cambios guardados.", "success")
             return redirect(url_for("equipos.detalle", equipo_id=equipo_id))
         flash(error, "danger")
-    return mostrar_formulario(titulo, datos)
+    return render_template("equipos/formulario.html", titulo=titulo, datos=datos, usuarios=usuarios)
 
 
 @click.command("cargar-ejemplos")
@@ -227,7 +267,7 @@ def cargar_ejemplos():
         usuario_id = None
         if rol:
             usuario = conexion.execute(
-                "SELECT id FROM usuarios WHERE rol = %s ORDER BY id LIMIT 1", (rol,)
+                "SELECT id FROM usuarios WHERE rol = %s AND activo ORDER BY id LIMIT 1", (rol,)
             ).fetchone()
             if usuario:
                 usuario_id = usuario["id"]

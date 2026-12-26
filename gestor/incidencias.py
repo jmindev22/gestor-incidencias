@@ -2,11 +2,14 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from .auth import login_required, tecnico_required
+from .auth import login_required, soporte_required, tecnico_required
 from .db import get_db
 from .equipos import equipos_elegibles
+from .listados import buscar, crear_csv, paginar
 
 bp = Blueprint("incidencias", __name__, url_prefix="/incidencias")
+
+POR_PAGINA = 20
 
 ESTADOS = {
     "abierta": "Abierta",
@@ -121,9 +124,21 @@ def apuntar(incidencia_id, accion):
     )
 
 
-@bp.route("/")
-@login_required
-def listado():
+def tecnicos_elegibles(incidencia):
+    """Técnicos activos y, si ya no lo está, el que tiene ahora la incidencia."""
+    return get_db().execute(
+        """
+        SELECT id, nombre, activo FROM usuarios
+        WHERE (rol = 'tecnico' AND activo) OR id = %s
+        ORDER BY nombre
+        """,
+        (incidencia["tecnico_id"],),
+    ).fetchall()
+
+
+def consulta_listado():
+    """Monta la consulta con la búsqueda, los filtros y el orden de la dirección."""
+    texto = request.args.get("buscar", "").strip()
     estado = request.args.get("estado")
     prioridad = request.args.get("prioridad", type=int)
     orden = request.args.get("orden")
@@ -136,6 +151,10 @@ def listado():
     if g.usuario["rol"] == "empleado":
         condiciones.append("i.creada_por = %s")
         valores.append(g.usuario["id"])
+    if texto:
+        condicion, valor = buscar("i.titulo, i.descripcion", texto)
+        condiciones.append(f"({condicion} OR i.id::text = %s)")
+        valores += [valor, texto]
     if estado in ESTADOS:
         condiciones.append("i.estado = %s")
         valores.append(estado)
@@ -144,27 +163,66 @@ def listado():
         valores.append(prioridad)
 
     consulta = """
-        SELECT i.id, i.titulo, i.estado, i.prioridad, i.creada_en,
-               creador.nombre AS creador, tecnico.nombre AS tecnico
+        SELECT i.*, creador.nombre AS creador, tecnico.nombre AS tecnico, e.codigo AS equipo
         FROM incidencias i
         JOIN usuarios creador ON creador.id = i.creada_por
         LEFT JOIN usuarios tecnico ON tecnico.id = i.tecnico_id
+        LEFT JOIN equipos e ON e.id = i.equipo_id
     """
     if condiciones:
         consulta += " WHERE " + " AND ".join(condiciones)
     expresion = COLUMNAS[orden][1]
     consulta += f" ORDER BY {expresion} {sentido} NULLS LAST, i.creada_en, i.id"
 
-    incidencias = get_db().execute(consulta, valores).fetchall()
+    filtros = {
+        "buscar": texto or None,
+        "estado": estado or None,
+        "prioridad": prioridad,
+        "orden": orden,
+        "sentido": sentido,
+    }
+    return consulta, valores, filtros
+
+
+@bp.route("/")
+@login_required
+def listado():
+    consulta, valores, filtros = consulta_listado()
+    incidencias, pagina = paginar(consulta, valores, POR_PAGINA)
     return render_template(
         "incidencias/listado.html",
         incidencias=incidencias,
         columnas=COLUMNAS,
-        estado=estado,
-        prioridad=prioridad,
-        orden=orden,
-        sentido=sentido,
+        filtros=filtros,
+        pagina=pagina,
     )
+
+
+@bp.route("/exportar")
+@soporte_required
+def exportar():
+    consulta, valores, _ = consulta_listado()
+    incidencias = get_db().execute(consulta, valores).fetchall()
+    cabecera = [
+        "N.º", "Título", "Descripción", "Prioridad", "Estado",
+        "Creada por", "Técnico", "Equipo", "Fecha", "Resuelta",
+    ]
+    filas = [
+        (
+            incidencia["id"],
+            incidencia["titulo"],
+            incidencia["descripcion"],
+            PRIORIDADES[incidencia["prioridad"]],
+            ESTADOS[incidencia["estado"]],
+            incidencia["creador"],
+            incidencia["tecnico"],
+            incidencia["equipo"],
+            incidencia["creada_en"].strftime("%d/%m/%Y %H:%M"),
+            incidencia["resuelta_en"] and incidencia["resuelta_en"].strftime("%d/%m/%Y %H:%M"),
+        )
+        for incidencia in incidencias
+    ]
+    return crear_csv("incidencias.csv", cabecera, filas)
 
 
 @bp.route("/nueva", methods=("GET", "POST"))
@@ -221,14 +279,11 @@ def detalle(incidencia_id):
         """,
         (incidencia_id, incidencia_id),
     ).fetchall()
-    tecnicos = conexion.execute(
-        "SELECT id, nombre FROM usuarios WHERE rol = 'tecnico' ORDER BY nombre"
-    ).fetchall()
     return render_template(
         "incidencias/detalle.html",
         incidencia=incidencia,
         linea_temporal=linea_temporal,
-        tecnicos=tecnicos,
+        tecnicos=tecnicos_elegibles(incidencia),
         ayuda=siguiente_paso(incidencia),
         puede_gestionar=puede_gestionar(incidencia),
         puede_responder=puede_responder(incidencia),
@@ -248,10 +303,8 @@ def gestionar(incidencia_id):
     urgencia = request.form.get("urgencia", type=int)
     tecnico = None
     if request.form.get("tecnico_id"):
-        tecnico = conexion.execute(
-            "SELECT id, nombre FROM usuarios WHERE id = %s AND rol = 'tecnico'",
-            (request.form.get("tecnico_id", type=int),),
-        ).fetchone()
+        elegibles = {str(usuario["id"]): usuario for usuario in tecnicos_elegibles(incidencia)}
+        tecnico = elegibles.get(request.form["tecnico_id"])
         if tecnico is None:
             abort(400)
     if estado not in ESTADOS or impacto not in IMPACTOS or urgencia not in URGENCIAS:

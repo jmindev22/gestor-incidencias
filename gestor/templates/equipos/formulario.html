@@ -39,7 +39,7 @@
       <select class="form-select" id="usuario_id" name="usuario_id">
         <option value="">Sin asignar</option>
         {% for usuario in usuarios %}
-        <option value="{{ usuario.id }}" {{ 'selected' if usuario.id == datos.usuario_id }}>{{ usuario.nombre }}</option>
+        <option value="{{ usuario.id }}" {{ 'selected' if usuario.id == datos.usuario_id }}>{{ usuario.nombre }}{{ '' if usuario.activo else ' (desactivado)' }}</option>
         {% endfor %}
       </select>
     </div>

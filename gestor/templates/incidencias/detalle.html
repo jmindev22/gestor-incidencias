@@ -80,7 +80,7 @@
       <select class="form-select" id="tecnico_id" name="tecnico_id">
         <option value="">Sin asignar</option>
         {% for tecnico in tecnicos %}
-        <option value="{{ tecnico.id }}" {{ 'selected' if tecnico.id == incidencia.tecnico_id }}>{{ tecnico.nombre }}</option>
+        <option value="{{ tecnico.id }}" {{ 'selected' if tecnico.id == incidencia.tecnico_id }}>{{ tecnico.nombre }}{{ '' if tecnico.activo else ' (desactivado)' }}</option>
         {% endfor %}
       </select>
     </div>

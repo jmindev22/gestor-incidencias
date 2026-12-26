@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "paginas.html" as paginas with context %}
 
 {% block titulo %}Equipos{% endblock %}
 
@@ -11,26 +12,33 @@
 </div>
 
 <form class="row g-2 align-items-end mb-4">
-  <div class="col-sm-3">
+  <div class="col-md-4">
+    <label class="form-label" for="buscar">Buscar</label>
+    <input class="form-control" type="search" id="buscar" name="buscar" value="{{ filtros.buscar or '' }}" placeholder="Código, marca, modelo, serie o usuario">
+  </div>
+  <div class="col-6 col-md-3">
     <label class="form-label" for="tipo">Tipo</label>
     <select class="form-select" id="tipo" name="tipo">
       <option value="">Todos</option>
       {% for valor, (texto, _) in tipos_equipo.items() %}
-      <option value="{{ valor }}" {{ 'selected' if valor == tipo }}>{{ texto }}</option>
+      <option value="{{ valor }}" {{ 'selected' if valor == filtros.tipo }}>{{ texto }}</option>
       {% endfor %}
     </select>
   </div>
-  <div class="col-sm-3">
+  <div class="col-6 col-md-3">
     <label class="form-label" for="estado">Estado</label>
     <select class="form-select" id="estado" name="estado">
       <option value="">Todos</option>
       {% for valor, texto in estados_equipo.items() %}
-      <option value="{{ valor }}" {{ 'selected' if valor == estado }}>{{ texto }}</option>
+      <option value="{{ valor }}" {{ 'selected' if valor == filtros.estado }}>{{ texto }}</option>
       {% endfor %}
     </select>
   </div>
   <div class="col-auto">
     <button class="btn btn-outline-secondary">Filtrar</button>
+    {% if g.usuario.rol != 'empleado' %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('equipos.exportar', **filtros) }}">Exportar CSV</a>
+    {% endif %}
   </div>
 </form>
 
@@ -53,4 +61,5 @@
   <p>No hay equipos.</p>
   {% endfor %}
 </div>
+{{ paginas.enlaces('equipos.listado', filtros, pagina) }}
 {% endblock %}
