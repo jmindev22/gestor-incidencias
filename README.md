@@ -7,7 +7,7 @@ Aplicación web para gestionar las incidencias informáticas y el inventario de 
 ## Qué se puede hacer
 
 - **Empleados:** abrir incidencias, seguir las suyas, comentarlas y confirmar que están resueltas o reabrirlas.
-- **Técnicos:** ver todas las incidencias, filtrarlas, asignarlas y cambiar su estado.
+- **Técnicos:** ver todas las incidencias, filtrarlas, asignarlas, corregir su prioridad y cambiar su estado.
 
 La prioridad se calcula a partir del impacto y la urgencia. Cada incidencia pasa por estos estados: abierta, en curso, resuelta y cerrada.
 
