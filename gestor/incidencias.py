@@ -27,6 +27,21 @@ IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
 URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
 
+# Horas para resolver una incidencia según su prioridad, de crítica a muy baja.
+PLAZOS = [4, 8, 24, 72, 168]
+
+# Fragmentos SQL que comparten el listado, el detalle y el panel.
+LIMITE = f"i.creada_en + make_interval(hours => (ARRAY{PLAZOS})[i.prioridad])"
+RETRASADA = f"COALESCE(i.resuelta_en, now()) > {LIMITE}"
+SIN_RESOLVER = "i.estado IN ('abierta', 'en_curso')"
+
+VISTAS = {
+    "sin_resolver": "Sin resolver",
+    "asignadas": "Asignadas a mí",
+    "sin_tecnico": "Sin técnico",
+    "retrasadas": "Con retraso",
+}
+
 # Columnas del listado: título y expresión SQL por la que se ordenan.
 COLUMNAS = {
     "numero": ("N.º", "i.id"),
@@ -39,6 +54,7 @@ COLUMNAS = {
     "creador": ("Creada por", "lower(creador.nombre)"),
     "tecnico": ("Técnico", "lower(tecnico.nombre)"),
     "fecha": ("Fecha", "i.creada_en"),
+    "limite": ("Límite", LIMITE),
 }
 
 # Texto que aparece en la línea temporal al llegar a cada estado.
@@ -58,13 +74,15 @@ def textos():
         "impactos": IMPACTOS,
         "urgencias": URGENCIAS,
         "prioridades": PRIORIDADES,
+        "vistas": VISTAS,
     }
 
 
 def obtener_incidencia(incidencia_id):
     incidencia = get_db().execute(
-        """
-        SELECT i.*, creador.nombre AS creador, tecnico.nombre AS tecnico,
+        f"""
+        SELECT i.*, {LIMITE} AS limite, {RETRASADA} AS retrasada,
+               creador.nombre AS creador, tecnico.nombre AS tecnico,
                e.codigo AS equipo_codigo, e.tipo AS equipo_tipo, e.marca AS equipo_marca,
                e.modelo AS equipo_modelo, e.usuario_id AS equipo_usuario_id
         FROM incidencias i
@@ -141,6 +159,7 @@ def consulta_listado():
     texto = request.args.get("buscar", "").strip()
     estado = request.args.get("estado")
     prioridad = request.args.get("prioridad", type=int)
+    mostrar = request.args.get("mostrar")
     orden = request.args.get("orden")
     if orden not in COLUMNAS:
         orden = "prioridad"
@@ -161,9 +180,19 @@ def consulta_listado():
     if prioridad in PRIORIDADES:
         condiciones.append("i.prioridad = %s")
         valores.append(prioridad)
+    if mostrar in VISTAS:
+        condiciones.append(SIN_RESOLVER)
+    if mostrar == "asignadas":
+        condiciones.append("i.tecnico_id = %s")
+        valores.append(g.usuario["id"])
+    elif mostrar == "sin_tecnico":
+        condiciones.append("i.tecnico_id IS NULL")
+    elif mostrar == "retrasadas":
+        condiciones.append(RETRASADA)
 
-    consulta = """
-        SELECT i.*, creador.nombre AS creador, tecnico.nombre AS tecnico, e.codigo AS equipo
+    consulta = f"""
+        SELECT i.*, {LIMITE} AS limite, {RETRASADA} AS retrasada,
+               creador.nombre AS creador, tecnico.nombre AS tecnico, e.codigo AS equipo
         FROM incidencias i
         JOIN usuarios creador ON creador.id = i.creada_por
         LEFT JOIN usuarios tecnico ON tecnico.id = i.tecnico_id
@@ -178,6 +207,7 @@ def consulta_listado():
         "buscar": texto or None,
         "estado": estado or None,
         "prioridad": prioridad,
+        "mostrar": mostrar or None,
         "orden": orden,
         "sentido": sentido,
     }
@@ -205,7 +235,7 @@ def exportar():
     incidencias = get_db().execute(consulta, valores).fetchall()
     cabecera = [
         "N.º", "Título", "Descripción", "Prioridad", "Estado",
-        "Creada por", "Técnico", "Equipo", "Fecha", "Resuelta",
+        "Creada por", "Técnico", "Equipo", "Fecha", "Límite", "Resuelta",
     ]
     filas = [
         (
@@ -218,6 +248,7 @@ def exportar():
             incidencia["tecnico"],
             incidencia["equipo"],
             incidencia["creada_en"].strftime("%d/%m/%Y %H:%M"),
+            incidencia["limite"].strftime("%d/%m/%Y %H:%M"),
             incidencia["resuelta_en"] and incidencia["resuelta_en"].strftime("%d/%m/%Y %H:%M"),
         )
         for incidencia in incidencias

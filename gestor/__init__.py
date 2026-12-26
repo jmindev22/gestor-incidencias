@@ -1,8 +1,8 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask
 
-from . import auth, db, equipos, incidencias, usuarios
+from . import auth, db, equipos, incidencias, panel, usuarios
 
 
 def create_app(config=None):
@@ -23,13 +23,6 @@ def create_app(config=None):
     app.cli.add_command(auth.crear_tecnico)
     app.cli.add_command(auth.crear_admin)
     app.cli.add_command(equipos.cargar_ejemplos)
-
-    @app.route("/")
-    @auth.login_required
-    def inicio():
-        fila = db.get_db().execute(
-            "SELECT count(*) AS total FROM incidencias WHERE estado = 'abierta'"
-        ).fetchone()
-        return render_template("inicio.html", abiertas=fila["total"])
+    app.add_url_rule("/", "inicio", panel.inicio)
 
     return app

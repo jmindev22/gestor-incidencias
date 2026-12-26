@@ -12,7 +12,7 @@
 <form class="row g-2 align-items-end mb-3">
   <input type="hidden" name="orden" value="{{ filtros.orden }}">
   <input type="hidden" name="sentido" value="{{ filtros.sentido }}">
-  <div class="col-md-4">
+  <div class="col-md-3">
     <label class="form-label" for="buscar">Buscar</label>
     <input class="form-control" type="search" id="buscar" name="buscar" value="{{ filtros.buscar or '' }}" placeholder="Número, título o descripción">
   </div>
@@ -31,6 +31,15 @@
       <option value="">Todas</option>
       {% for valor, texto in prioridades.items() %}
       <option value="{{ valor }}" {{ 'selected' if valor == filtros.prioridad }}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label" for="mostrar">Mostrar</label>
+    <select class="form-select" id="mostrar" name="mostrar">
+      <option value="">Todas</option>
+      {% for valor, texto in vistas.items() if valor != 'asignadas' or g.usuario.rol == 'tecnico' %}
+      <option value="{{ valor }}" {{ 'selected' if valor == filtros.mostrar }}>{{ texto }}</option>
       {% endfor %}
     </select>
   </div>
@@ -68,6 +77,12 @@
         <td>{{ incidencia.creador }}</td>
         <td>{{ incidencia.tecnico or 'Sin asignar' }}</td>
         <td>{{ incidencia.creada_en.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>
+          {{ incidencia.limite.strftime('%d/%m/%Y %H:%M') }}
+          {% if incidencia.retrasada and incidencia.estado in ('abierta', 'en_curso') %}
+          <span class="badge text-bg-danger">Con retraso</span>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>

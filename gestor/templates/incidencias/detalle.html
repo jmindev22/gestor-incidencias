@@ -26,6 +26,15 @@
     {{ prioridades[incidencia.prioridad] }}
     (impacto {{ impactos[incidencia.impacto]|lower }}, urgencia {{ urgencias[incidencia.urgencia]|lower }})
   </dd>
+  <dt class="col-sm-3">Fecha límite</dt>
+  <dd class="col-sm-9">
+    {{ incidencia.limite.strftime('%d/%m/%Y a las %H:%M') }}
+    {% if incidencia.estado in ('resuelta', 'cerrada') %}
+    ({{ 'resuelta fuera de plazo' if incidencia.retrasada else 'resuelta a tiempo' }})
+    {% elif incidencia.retrasada %}
+    <span class="badge text-bg-danger">Con retraso</span>
+    {% endif %}
+  </dd>
   <dt class="col-sm-3">Técnico</dt>
   <dd class="col-sm-9">{{ incidencia.tecnico or 'Sin asignar' }}</dd>
   {% if incidencia.equipo_id %}
