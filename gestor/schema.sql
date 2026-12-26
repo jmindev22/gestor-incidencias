@@ -1,0 +1,43 @@
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico'))
+);
+
+CREATE TABLE equipos (
+    id SERIAL PRIMARY KEY,
+    codigo TEXT NOT NULL UNIQUE,
+    tipo TEXT NOT NULL CHECK (tipo IN ('portatil', 'sobremesa', 'monitor', 'impresora', 'movil', 'otro')),
+    marca TEXT NOT NULL,
+    modelo TEXT NOT NULL,
+    numero_serie TEXT UNIQUE,
+    estado TEXT NOT NULL DEFAULT 'disponible' CHECK (estado IN ('disponible', 'asignado', 'en_reparacion', 'retirado')),
+    usuario_id INTEGER REFERENCES usuarios (id)
+);
+
+-- Impacto y urgencia: 1 alta, 2 media, 3 baja.
+-- Prioridad: de 1 (critica) a 5 (muy baja).
+CREATE TABLE incidencias (
+    id SERIAL PRIMARY KEY,
+    titulo TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'en_curso', 'resuelta', 'cerrada')),
+    impacto INTEGER NOT NULL CHECK (impacto BETWEEN 1 AND 3),
+    urgencia INTEGER NOT NULL CHECK (urgencia BETWEEN 1 AND 3),
+    prioridad INTEGER GENERATED ALWAYS AS (impacto + urgencia - 1) STORED,
+    creada_por INTEGER NOT NULL REFERENCES usuarios (id),
+    tecnico_id INTEGER REFERENCES usuarios (id),
+    equipo_id INTEGER REFERENCES equipos (id),
+    creada_en TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resuelta_en TIMESTAMPTZ
+);
+
+CREATE TABLE comentarios (
+    id SERIAL PRIMARY KEY,
+    incidencia_id INTEGER NOT NULL REFERENCES incidencias (id) ON DELETE CASCADE,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios (id),
+    texto TEXT NOT NULL,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
