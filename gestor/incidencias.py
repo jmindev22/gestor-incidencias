@@ -83,7 +83,7 @@ def obtener_incidencia(incidencia_id):
         f"""
         SELECT i.*, {LIMITE} AS limite, {RETRASADA} AS retrasada,
                creador.nombre AS creador, tecnico.nombre AS tecnico,
-               e.codigo AS equipo_codigo, e.tipo AS equipo_tipo, e.marca AS equipo_marca,
+               e.codigo AS equipo, e.tipo AS equipo_tipo, e.marca AS equipo_marca,
                e.modelo AS equipo_modelo, e.usuario_id AS equipo_usuario_id
         FROM incidencias i
         JOIN usuarios creador ON creador.id = i.creada_por
@@ -256,38 +256,48 @@ def exportar():
     return crear_csv("incidencias.csv", cabecera, filas)
 
 
+def crear_incidencia(titulo, descripcion, impacto, urgencia, equipo_id):
+    """Guarda la incidencia y devuelve su id y un mensaje de error."""
+    titulo = titulo.strip()
+    descripcion = descripcion.strip()
+    if not titulo or not descripcion:
+        return None, "El título y la descripción son obligatorios."
+    if impacto not in IMPACTOS or urgencia not in URGENCIAS:
+        return None, "Elige el impacto y la urgencia."
+    if equipo_id is not None and equipo_id not in [equipo["id"] for equipo in equipos_elegibles()]:
+        return None, "No puedes elegir ese equipo."
+
+    conexion = get_db()
+    incidencia = conexion.execute(
+        """
+        INSERT INTO incidencias (titulo, descripcion, impacto, urgencia, creada_por, equipo_id)
+        VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
+        """,
+        (titulo, descripcion, impacto, urgencia, g.usuario["id"], equipo_id),
+    ).fetchone()
+    apuntar(incidencia["id"], "crea la incidencia")
+    conexion.commit()
+    return incidencia["id"], None
+
+
 @bp.route("/nueva", methods=("GET", "POST"))
 @login_required
 def nueva():
-    equipos = equipos_elegibles()
     equipo_id = request.values.get("equipo_id", type=int)
     if request.method == "POST":
-        titulo = request.form["titulo"].strip()
-        descripcion = request.form["descripcion"].strip()
-        impacto = request.form.get("impacto", type=int)
-        urgencia = request.form.get("urgencia", type=int)
-
-        if not titulo or not descripcion:
-            flash("El título y la descripción son obligatorios.", "danger")
-        elif impacto not in IMPACTOS or urgencia not in URGENCIAS:
-            flash("Elige el impacto y la urgencia.", "danger")
-        elif equipo_id is not None and equipo_id not in [equipo["id"] for equipo in equipos]:
-            flash("No puedes elegir ese equipo.", "danger")
-        else:
-            conexion = get_db()
-            incidencia = conexion.execute(
-                """
-                INSERT INTO incidencias (titulo, descripcion, impacto, urgencia, creada_por, equipo_id)
-                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
-                """,
-                (titulo, descripcion, impacto, urgencia, g.usuario["id"], equipo_id),
-            ).fetchone()
-            apuntar(incidencia["id"], "crea la incidencia")
-            conexion.commit()
+        incidencia_id, error = crear_incidencia(
+            request.form["titulo"],
+            request.form["descripcion"],
+            request.form.get("impacto", type=int),
+            request.form.get("urgencia", type=int),
+            equipo_id,
+        )
+        if error is None:
             flash("Incidencia creada.", "success")
-            return redirect(url_for("incidencias.detalle", incidencia_id=incidencia["id"]))
+            return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+        flash(error, "danger")
 
-    return render_template("incidencias/nueva.html", equipos=equipos, equipo_id=equipo_id)
+    return render_template("incidencias/nueva.html", equipos=equipos_elegibles(), equipo_id=equipo_id)
 
 
 @bp.route("/<int:incidencia_id>")

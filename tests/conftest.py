@@ -16,7 +16,7 @@ TEST_DATABASE_URL = os.environ.get(
 def app():
     app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": TEST_DATABASE_URL})
     with app.app_context():
-        get_db().execute("DROP TABLE IF EXISTS historial, comentarios, incidencias, equipos, usuarios")
+        get_db().execute("DROP TABLE IF EXISTS tokens, historial, comentarios, incidencias, equipos, usuarios")
         init_db()
     return app
 

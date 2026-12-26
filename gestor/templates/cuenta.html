@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mi cuenta{% endblock %}
+
+{% block contenido %}
+<h1 class="h3">Mi cuenta</h1>
+<p>{{ g.usuario.nombre }} · {{ g.usuario.email }} · {{ roles[g.usuario.rol] }}</p>
+<p><a class="btn btn-outline-secondary" href="{{ url_for('auth.cambiar_password') }}">Cambiar contraseña</a></p>
+
+<h2 class="h5 mt-4">Tokens de la API</h2>
+<p>Un token permite que otro programa use la API con tus permisos. No lo compartas.</p>
+
+{% if token_nuevo %}
+<div class="alert alert-warning">
+  <p>Copia el token ahora. No se volverá a mostrar.</p>
+  <input class="form-control font-monospace" aria-label="Token nuevo" value="{{ token_nuevo }}" readonly onfocus="this.select()">
+</div>
+{% endif %}
+
+{% if tokens %}
+<ul class="list-group mb-3">
+  {% for token in tokens %}
+  <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
+    <strong>{{ token.nombre }}</strong>
+    <span class="text-secondary small">
+      Creado el {{ token.creado_en.strftime('%d/%m/%Y') }} ·
+      {{ 'último uso el ' ~ token.usado_en.strftime('%d/%m/%Y a las %H:%M') if token.usado_en else 'sin usar' }}
+    </span>
+    <form class="ms-auto" action="{{ url_for('cuenta.anular_token', token_id=token.id) }}" method="post">
+      <button class="btn btn-outline-danger btn-sm" aria-label="Anular {{ token.nombre }}">Anular</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<form class="row g-2 align-items-end" action="{{ url_for('cuenta.crear_token') }}" method="post">
+  <div class="col-sm-6">
+    <label class="form-label" for="nombre">¿Para qué lo vas a usar?</label>
+    <input class="form-control" id="nombre" name="nombre" placeholder="Por ejemplo, Postman" required>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-primary">Crear token</button>
+  </div>
+</form>
+{% endblock %}

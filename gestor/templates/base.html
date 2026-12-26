@@ -22,7 +22,7 @@
         <span class="badge text-bg-warning">{{ pendientes }} pendiente{{ '' if pendientes == 1 else 's' }}</span>
         {% endif %}
         {% endif %}
-        <a class="link-light text-decoration-none" href="{{ url_for('auth.cambiar_password') }}" title="Cambiar contraseña">{{ g.usuario.nombre }} ({{ roles[g.usuario.rol] }})</a>
+        <a class="link-light text-decoration-none" href="{{ url_for('cuenta.inicio') }}" title="Mi cuenta">{{ g.usuario.nombre }} ({{ roles[g.usuario.rol] }})</a>
         <button class="btn btn-outline-light btn-sm">Salir</button>
       </form>
       {% endif %}
