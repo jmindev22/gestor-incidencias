@@ -2,7 +2,7 @@ from functools import wraps
 
 import click
 import psycopg
-from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
 from flask.cli import with_appcontext
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -43,6 +43,17 @@ def login_required(vista):
     def comprobar(**kwargs):
         if g.usuario is None:
             return redirect(url_for("auth.login"))
+        return vista(**kwargs)
+
+    return comprobar
+
+
+def tecnico_required(vista):
+    @wraps(vista)
+    @login_required
+    def comprobar(**kwargs):
+        if g.usuario["rol"] != "tecnico":
+            abort(403)
         return vista(**kwargs)
 
     return comprobar

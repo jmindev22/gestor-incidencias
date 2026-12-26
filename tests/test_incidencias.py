@@ -1,5 +1,7 @@
 import pytest
 
+from gestor.db import get_db
+
 DATOS = {"titulo": "No imprime", "descripcion": "La impresora no responde", "impacto": 2, "urgencia": 1}
 
 
@@ -62,3 +64,80 @@ def test_las_mas_prioritarias_salen_primero(tecnico):
     crear_incidencia(tecnico, titulo="Servidor caído", impacto=1, urgencia=1)
     pagina = tecnico.get("/incidencias/").text
     assert pagina.index("Servidor caído") < pagina.index("Cambiar ratón")
+
+
+def cambiar_estado(cliente, url, estado):
+    return cliente.post(f"{url}/estado", data={"estado": estado}, follow_redirects=True).text
+
+
+def id_de_usuario(app, email):
+    with app.app_context():
+        return get_db().execute("SELECT id FROM usuarios WHERE email = %s", (email,)).fetchone()["id"]
+
+
+def test_asignar(app, empleado, tecnico):
+    url = crear_incidencia(empleado)
+    marta = id_de_usuario(app, "marta@example.com")
+    ana = id_de_usuario(app, "ana@example.com")
+
+    assert empleado.post(f"{url}/asignar", data={"tecnico_id": marta}).status_code == 403
+    respuesta = tecnico.post(f"{url}/asignar", data={"tecnico_id": ana}, follow_redirects=True)
+    assert "Elige un técnico." in respuesta.text
+    assert "Sin asignar" in empleado.get(url).text
+
+    tecnico.post(f"{url}/asignar", data={"tecnico_id": marta})
+    pagina = empleado.get(url).text
+    assert "Marta" in pagina
+    assert "Sin asignar" not in pagina
+
+
+def test_recorrido_completo(empleado, tecnico):
+    url = crear_incidencia(empleado)
+    assert "Estado cambiado a: en curso" in cambiar_estado(tecnico, url, "en_curso")
+    assert "Estado cambiado a: resuelta" in cambiar_estado(tecnico, url, "resuelta")
+    assert "Estado cambiado a: abierta" in cambiar_estado(empleado, url, "abierta")
+    cambiar_estado(tecnico, url, "en_curso")
+    cambiar_estado(tecnico, url, "resuelta")
+    assert "Estado cambiado a: cerrada" in cambiar_estado(empleado, url, "cerrada")
+
+
+def test_cambios_de_estado_no_permitidos(empleado, tecnico):
+    url = crear_incidencia(empleado)
+    error = "No puedes hacer ese cambio de estado"
+    assert error in cambiar_estado(empleado, url, "en_curso")
+    assert error in cambiar_estado(tecnico, url, "resuelta")
+    assert error in cambiar_estado(tecnico, url, "inventado")
+
+    cambiar_estado(tecnico, url, "en_curso")
+    cambiar_estado(tecnico, url, "resuelta")
+    assert error in cambiar_estado(tecnico, url, "cerrada")
+
+
+def test_fecha_de_resolucion(app, empleado, tecnico):
+    def resuelta_en():
+        with app.app_context():
+            return get_db().execute("SELECT resuelta_en FROM incidencias").fetchone()["resuelta_en"]
+
+    url = crear_incidencia(empleado)
+    cambiar_estado(tecnico, url, "en_curso")
+    cambiar_estado(tecnico, url, "resuelta")
+    assert resuelta_en() is not None
+    cambiar_estado(empleado, url, "abierta")
+    assert resuelta_en() is None
+
+
+def test_comentarios(empleado, tecnico):
+    url = crear_incidencia(empleado)
+    tecnico.post(f"{url}/comentar", data={"texto": "¿Está encendida?"})
+    empleado.post(f"{url}/comentar", data={"texto": "<b>Sí</b>"})
+    empleado.post(f"{url}/comentar", data={"texto": "   "})
+
+    pagina = empleado.get(url).text
+    assert "¿Está encendida?" in pagina
+    assert "&lt;b&gt;Sí&lt;/b&gt;" in pagina
+    assert "El comentario está vacío" in pagina
+
+
+def test_no_se_comenta_en_incidencias_de_otros(empleado, tecnico):
+    url = crear_incidencia(tecnico)
+    assert empleado.post(f"{url}/comentar", data={"texto": "Hola"}).status_code == 403

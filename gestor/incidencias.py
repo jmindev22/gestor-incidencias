@@ -1,6 +1,6 @@
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from .auth import login_required
+from .auth import login_required, tecnico_required
 from .db import get_db
 
 bp = Blueprint("incidencias", __name__, url_prefix="/incidencias")
@@ -13,6 +13,15 @@ ESTADOS = {
 }
 NIVELES = {1: "Alto", 2: "Medio", 3: "Bajo"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
+
+
+# Para llegar a cada estado: desde cuál se parte, quién puede hacerlo y el texto del botón.
+CAMBIOS = {
+    "en_curso": {"desde": "abierta", "quien": "tecnico", "boton": "Empezar"},
+    "resuelta": {"desde": "en_curso", "quien": "tecnico", "boton": "Marcar como resuelta"},
+    "cerrada": {"desde": "resuelta", "quien": "creador", "boton": "Confirmar y cerrar"},
+    "abierta": {"desde": "resuelta", "quien": "creador", "boton": "Reabrir"},
+}
 
 
 @bp.app_context_processor
@@ -36,6 +45,19 @@ def obtener_incidencia(incidencia_id):
     if g.usuario["rol"] != "tecnico" and incidencia["creada_por"] != g.usuario["id"]:
         abort(403)
     return incidencia
+
+
+def cambios_posibles(incidencia):
+    papeles = []
+    if g.usuario["rol"] == "tecnico":
+        papeles.append("tecnico")
+    if incidencia["creada_por"] == g.usuario["id"]:
+        papeles.append("creador")
+    return {
+        estado: cambio["boton"]
+        for estado, cambio in CAMBIOS.items()
+        if cambio["desde"] == incidencia["estado"] and cambio["quien"] in papeles
+    }
 
 
 @bp.route("/")
@@ -105,4 +127,86 @@ def nueva():
 @bp.route("/<int:incidencia_id>")
 @login_required
 def detalle(incidencia_id):
-    return render_template("incidencias/detalle.html", incidencia=obtener_incidencia(incidencia_id))
+    incidencia = obtener_incidencia(incidencia_id)
+    conexion = get_db()
+    comentarios = conexion.execute(
+        """
+        SELECT c.texto, c.creado_en, u.nombre AS autor, u.rol
+        FROM comentarios c
+        JOIN usuarios u ON u.id = c.usuario_id
+        WHERE c.incidencia_id = %s
+        ORDER BY c.creado_en
+        """,
+        (incidencia_id,),
+    ).fetchall()
+    tecnicos = conexion.execute(
+        "SELECT id, nombre FROM usuarios WHERE rol = 'tecnico' ORDER BY nombre"
+    ).fetchall()
+    return render_template(
+        "incidencias/detalle.html",
+        incidencia=incidencia,
+        comentarios=comentarios,
+        tecnicos=tecnicos,
+        cambios=cambios_posibles(incidencia),
+    )
+
+
+@bp.route("/<int:incidencia_id>/asignar", methods=("POST",))
+@tecnico_required
+def asignar(incidencia_id):
+    incidencia = obtener_incidencia(incidencia_id)
+    conexion = get_db()
+    tecnico = conexion.execute(
+        "SELECT id FROM usuarios WHERE id = %s AND rol = 'tecnico'",
+        (request.form.get("tecnico_id", type=int),),
+    ).fetchone()
+
+    if incidencia["estado"] == "cerrada":
+        flash("No se puede asignar una incidencia cerrada.", "danger")
+    elif tecnico is None:
+        flash("Elige un técnico.", "danger")
+    else:
+        conexion.execute(
+            "UPDATE incidencias SET tecnico_id = %s WHERE id = %s", (tecnico["id"], incidencia_id)
+        )
+        conexion.commit()
+        flash("Incidencia asignada.", "success")
+    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+
+
+@bp.route("/<int:incidencia_id>/estado", methods=("POST",))
+@login_required
+def cambiar_estado(incidencia_id):
+    incidencia = obtener_incidencia(incidencia_id)
+    estado = request.form["estado"]
+
+    if estado not in cambios_posibles(incidencia):
+        flash("No puedes hacer ese cambio de estado.", "danger")
+    else:
+        conexion = get_db()
+        conexion.execute("UPDATE incidencias SET estado = %s WHERE id = %s", (estado, incidencia_id))
+        if estado == "resuelta":
+            conexion.execute("UPDATE incidencias SET resuelta_en = now() WHERE id = %s", (incidencia_id,))
+        elif estado == "abierta":
+            conexion.execute("UPDATE incidencias SET resuelta_en = NULL WHERE id = %s", (incidencia_id,))
+        conexion.commit()
+        flash(f"Estado cambiado a: {ESTADOS[estado].lower()}.", "success")
+    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+
+
+@bp.route("/<int:incidencia_id>/comentar", methods=("POST",))
+@login_required
+def comentar(incidencia_id):
+    obtener_incidencia(incidencia_id)
+    texto = request.form["texto"].strip()
+
+    if not texto:
+        flash("El comentario está vacío.", "danger")
+    else:
+        conexion = get_db()
+        conexion.execute(
+            "INSERT INTO comentarios (incidencia_id, usuario_id, texto) VALUES (%s, %s, %s)",
+            (incidencia_id, g.usuario["id"], texto),
+        )
+        conexion.commit()
+    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
