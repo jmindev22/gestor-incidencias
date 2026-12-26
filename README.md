@@ -32,7 +32,7 @@ La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abi
 
 ## Tecnologías
 
-- Python y Flask
+- Python, Flask y Flask-WTF
 - PostgreSQL
 - HTML, CSS, Bootstrap y Bootstrap Icons
 - pytest y GitHub Actions
@@ -107,6 +107,13 @@ Para crear una incidencia se envía un JSON. `equipo_id` es opcional; en `impact
 ```json
 {"titulo": "No imprime", "descripcion": "Atasco de papel", "impacto": 2, "urgencia": 1}
 ```
+
+## Seguridad
+
+- Las contraseñas se guardan con scrypt y los tokens de la API con SHA-256, nunca en texto legible.
+- Los formularios llevan un código contra CSRF.
+- Tras 5 intentos fallidos de login con un email desde la misma conexión hay que esperar 15 minutos. También hay un máximo de 5 registros por hora.
+- Los permisos se comprueban en el servidor en cada petición.
 
 ## Tests
 
