@@ -7,11 +7,23 @@ from .db import get_db
 bp = Blueprint("usuarios", __name__, url_prefix="/usuarios")
 
 
+def contar_pendientes():
+    return get_db().execute("SELECT count(*) AS total FROM usuarios WHERE pendiente").fetchone()["total"]
+
+
+@bp.app_context_processor
+def textos():
+    return {"contar_pendientes": contar_pendientes}
+
+
 @bp.route("/")
 @admin_required
 def listado():
     usuarios = get_db().execute(
-        "SELECT id, nombre, email, rol, activo FROM usuarios ORDER BY activo DESC, lower(nombre)"
+        """
+        SELECT id, nombre, email, rol, activo, pendiente FROM usuarios
+        ORDER BY pendiente DESC, activo DESC, lower(nombre)
+        """
     ).fetchall()
     return render_template("usuarios/listado.html", usuarios=usuarios)
 
@@ -55,7 +67,7 @@ def editar(usuario_id):
 
     conexion = get_db()
     usuario = conexion.execute(
-        "UPDATE usuarios SET rol = %s, activo = %s WHERE id = %s RETURNING nombre",
+        "UPDATE usuarios SET rol = %s, activo = %s, pendiente = FALSE WHERE id = %s RETURNING nombre",
         (rol, activo == "si", usuario_id),
     ).fetchone()
     if usuario is None:

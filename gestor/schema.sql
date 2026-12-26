@@ -5,6 +5,7 @@ CREATE TABLE usuarios (
     password_hash TEXT NOT NULL,
     rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico', 'admin')),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    pendiente BOOLEAN NOT NULL DEFAULT FALSE,
     cambiar_password BOOLEAN NOT NULL DEFAULT FALSE
 );
 

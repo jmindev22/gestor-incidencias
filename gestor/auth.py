@@ -18,14 +18,14 @@ def textos():
     return {"roles": ROLES}
 
 
-def crear_usuario(nombre, email, password, rol="empleado", cambiar_password=False):
+def crear_usuario(nombre, email, password, rol="empleado", cambiar_password=False, pendiente=False):
     conexion = get_db()
     conexion.execute(
         """
-        INSERT INTO usuarios (nombre, email, password_hash, rol, cambiar_password)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO usuarios (nombre, email, password_hash, rol, cambiar_password, pendiente, activo)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         """,
-        (nombre, email, generate_password_hash(password), rol, cambiar_password),
+        (nombre, email, generate_password_hash(password), rol, cambiar_password, pendiente, not pendiente),
     )
     conexion.commit()
 
@@ -104,12 +104,12 @@ def registro():
         error = validar_registro(nombre, email, password)
         if error is None:
             try:
-                crear_usuario(nombre, email, password)
+                crear_usuario(nombre, email, password, pendiente=True)
             except psycopg.errors.UniqueViolation:
                 error = "Ya existe una cuenta con ese email."
 
         if error is None:
-            flash("Cuenta creada. Ya puedes iniciar sesión.", "success")
+            flash("Cuenta creada. Podrás entrar cuando un administrador la apruebe.", "success")
             return redirect(url_for("auth.login"))
         flash(error, "danger")
 
@@ -121,11 +121,13 @@ def login():
     if request.method == "POST":
         email = request.form["email"].strip().lower()
         usuario = get_db().execute(
-            "SELECT id, password_hash, activo FROM usuarios WHERE email = %s", (email,)
+            "SELECT id, password_hash, activo, pendiente FROM usuarios WHERE email = %s", (email,)
         ).fetchone()
 
         if not usuario or not check_password_hash(usuario["password_hash"], request.form["password"]):
             flash("Email o contraseña incorrectos.", "danger")
+        elif usuario["pendiente"]:
+            flash("Un administrador todavía tiene que aprobar tu cuenta.", "warning")
         elif not usuario["activo"]:
             flash("Tu cuenta está desactivada. Habla con el administrador.", "danger")
         else:

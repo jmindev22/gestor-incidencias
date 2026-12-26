@@ -15,12 +15,19 @@
     </thead>
     <tbody>
       {% for usuario in usuarios %}
-      <tr {% if not usuario.activo %}class="table-secondary"{% endif %}>
+      <tr {% if usuario.pendiente %}class="table-warning"{% elif not usuario.activo %}class="table-secondary"{% endif %}>
         <td>{{ usuario.nombre }}</td>
         <td>{{ usuario.email }}</td>
         <td>
           {% if usuario.id == g.usuario.id %}
           {{ roles[usuario.rol]|capitalize }} (tu cuenta)
+          {% elif usuario.pendiente %}
+          <form class="d-flex gap-2 align-items-center" action="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}" method="post">
+            <input type="hidden" name="rol" value="{{ usuario.rol }}">
+            <span class="me-2">Pendiente</span>
+            <button class="btn btn-success btn-sm" name="activo" value="si">Aprobar</button>
+            <button class="btn btn-outline-danger btn-sm" name="activo" value="no">Rechazar</button>
+          </form>
           {% else %}
           <form class="d-flex gap-2" action="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}" method="post">
             <select class="form-select form-select-sm w-auto" name="rol" aria-label="Rol de {{ usuario.nombre }}">

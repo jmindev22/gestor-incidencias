@@ -101,3 +101,25 @@ def test_no_se_asigna_a_un_tecnico_desactivado(app, empleado, tecnico, otro_tecn
     assert "Marta (desactivado)" in pagina
     assert "impacto alto, urgencia alta" in pagina
     assert "Pablo" not in pagina
+
+
+def test_un_registro_necesita_aprobacion(app, admin):
+    sara = app.test_client()
+    datos = {"nombre": "Sara", "email": "sara@example.com", "password": "clave-de-sara"}
+    assert "cuando un administrador la apruebe" in sara.post("/registro", data=datos, follow_redirects=True).text
+    assert "tiene que aprobar tu cuenta" in sara.post("/login", data=datos).text
+    assert sara.get("/").location == "/login"
+    assert "1 pendiente" in admin.get("/").text
+
+    editar(admin, id_de_usuario(app, "Sara"), "empleado")
+    assert "pendiente" not in admin.get("/").text
+    assert sara.post("/login", data=datos).location == "/"
+
+
+def test_rechazar_un_registro(app, admin):
+    sara = app.test_client()
+    datos = {"nombre": "Sara", "email": "sara@example.com", "password": "clave-de-sara"}
+    sara.post("/registro", data=datos)
+    editar(admin, id_de_usuario(app, "Sara"), "empleado", "no")
+    assert "está desactivada" in sara.post("/login", data=datos).text
+    assert "pendiente" not in admin.get("/").text

@@ -27,11 +27,11 @@ def client(app):
 
 
 @pytest.fixture
-def empleado(client):
+def empleado(app, client):
     """Cliente con la sesión iniciada como Ana, una empleada."""
-    datos = {"nombre": "Ana", "email": "ana@example.com", "password": "clave-de-ana"}
-    client.post("/registro", data=datos)
-    client.post("/login", data=datos)
+    with app.app_context():
+        crear_usuario("Ana", "ana@example.com", "clave-de-ana")
+    client.post("/login", data={"email": "ana@example.com", "password": "clave-de-ana"})
     return client
 
 

@@ -62,7 +62,7 @@ Necesitas Python 3.10 o superior y PostgreSQL, con su carpeta `bin` en el PATH. 
 
 La aplicación queda disponible en http://127.0.0.1:5000.
 
-Quien se registra en la web es siempre empleado. El primer administrador se crea desde la terminal, y después puede crear el resto de cuentas en la página «Usuarios»:
+Quien se registra en la web es siempre empleado y no puede entrar hasta que un administrador aprueba su cuenta. El primer administrador se crea desde la terminal, y después puede crear el resto de cuentas en la página «Usuarios»:
 
 ```powershell
 .venv\Scripts\python -m flask --app gestor crear-admin
