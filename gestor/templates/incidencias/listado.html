@@ -4,7 +4,7 @@
 
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">{{ 'Incidencias' if g.usuario.rol == 'tecnico' else 'Mis incidencias' }}</h1>
+  <h1 class="h3 mb-0">{{ 'Mis incidencias' if g.usuario.rol == 'empleado' else 'Incidencias' }}</h1>
   <a class="btn btn-primary" href="{{ url_for('incidencias.nueva') }}">Nueva incidencia</a>
 </div>
 

@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .auth import login_required, tecnico_required
@@ -21,13 +23,12 @@ IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
 URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
 
-
-# Para llegar a cada estado: desde cuál se parte, quién puede hacerlo y el texto del botón.
-CAMBIOS = {
-    "en_curso": {"desde": "abierta", "quien": ("tecnico",), "boton": "Empezar"},
-    "resuelta": {"desde": "en_curso", "quien": ("tecnico",), "boton": "Marcar como resuelta"},
-    "cerrada": {"desde": "resuelta", "quien": ("creador", "tecnico"), "boton": "Confirmar y cerrar"},
-    "abierta": {"desde": "resuelta", "quien": ("creador",), "boton": "Reabrir"},
+# Texto que aparece en la línea temporal al llegar a cada estado.
+ACCIONES = {
+    "abierta": "vuelve a abrir la incidencia",
+    "en_curso": "pone la incidencia en curso",
+    "resuelta": "marca la incidencia como resuelta",
+    "cerrada": "cierra la incidencia",
 }
 
 
@@ -55,43 +56,51 @@ def obtener_incidencia(incidencia_id):
     ).fetchone()
     if incidencia is None:
         abort(404)
-    if g.usuario["rol"] != "tecnico" and incidencia["creada_por"] != g.usuario["id"]:
+    if g.usuario["rol"] == "empleado" and incidencia["creada_por"] != g.usuario["id"]:
         abort(403)
     return incidencia
 
 
-def cambios_posibles(incidencia):
-    es_tecnico = g.usuario["rol"] == "tecnico"
-    es_creador = incidencia["creada_por"] == g.usuario["id"]
-    botones = {}
-    for estado, cambio in CAMBIOS.items():
-        permitido = (es_tecnico and "tecnico" in cambio["quien"]) or (
-            es_creador and "creador" in cambio["quien"]
-        )
-        if cambio["desde"] == incidencia["estado"] and permitido:
-            botones[estado] = cambio["boton"]
-    return botones
+def puede_gestionar(incidencia):
+    return g.usuario["rol"] == "admin" or (
+        g.usuario["rol"] == "tecnico" and incidencia["tecnico_id"] == g.usuario["id"]
+    )
+
+
+def puede_responder(incidencia):
+    return incidencia["estado"] == "resuelta" and incidencia["creada_por"] == g.usuario["id"]
 
 
 def siguiente_paso(incidencia):
     estado = incidencia["estado"]
     if estado == "cerrada":
         return "La incidencia está cerrada. No queda nada pendiente."
+    if puede_responder(incidencia):
+        return "Comprueba si está arreglado. Si es así, confirma el cierre; si no, reábrela."
     if estado == "resuelta":
-        if incidencia["creada_por"] == g.usuario["id"]:
-            return "Comprueba si está arreglado. Si es así, confirma el cierre; si no, reábrela."
-        return f"Falta que {incidencia['creador']} confirme el cierre. Si no contesta, puedes cerrarla tú."
+        return f"Falta que {incidencia['creador']} confirme el cierre."
 
-    if g.usuario["rol"] == "tecnico":
-        if estado == "en_curso":
-            return "Cuando esté arreglada, márcala como resuelta."
-        if incidencia["tecnico_id"] is None:
+    if incidencia["tecnico_id"] is None:
+        if g.usuario["rol"] == "admin":
             return "Asígnala a un técnico para poder empezarla."
-        return f"Asignada a {incidencia['tecnico']}. Falta empezarla."
+        if g.usuario["rol"] == "tecnico":
+            return "Todavía no tiene técnico. Puedes quedártela."
+        return "Está pendiente de que se le asigne un técnico."
 
-    if estado == "en_curso":
-        return f"{incidencia['tecnico']} está trabajando en ella. Puedes añadir información en los comentarios."
-    return "Está pendiente de que un técnico la empiece."
+    if incidencia["tecnico_id"] == g.usuario["id"]:
+        if estado == "abierta":
+            return "La tienes asignada. Ponla en curso cuando empieces."
+        return "Cuando esté arreglada, márcala como resuelta."
+    if estado == "abierta":
+        return f"La tiene {incidencia['tecnico']}, que todavía no la ha empezado."
+    return f"{incidencia['tecnico']} está trabajando en ella."
+
+
+def apuntar(incidencia_id, accion):
+    get_db().execute(
+        "INSERT INTO historial (incidencia_id, usuario_id, accion) VALUES (%s, %s, %s)",
+        (incidencia_id, g.usuario["id"], accion),
+    )
 
 
 @bp.route("/")
@@ -102,7 +111,7 @@ def listado():
     condiciones = []
     valores = []
 
-    if g.usuario["rol"] != "tecnico":
+    if g.usuario["rol"] == "empleado":
         condiciones.append("i.creada_por = %s")
         valores.append(g.usuario["id"])
     if estado in ESTADOS:
@@ -151,6 +160,7 @@ def nueva():
                 """,
                 (titulo, descripcion, impacto, urgencia, g.usuario["id"]),
             ).fetchone()
+            apuntar(incidencia["id"], "crea la incidencia")
             conexion.commit()
             flash("Incidencia creada.", "success")
             return redirect(url_for("incidencias.detalle", incidencia_id=incidencia["id"]))
@@ -163,15 +173,20 @@ def nueva():
 def detalle(incidencia_id):
     incidencia = obtener_incidencia(incidencia_id)
     conexion = get_db()
-    comentarios = conexion.execute(
+    linea_temporal = conexion.execute(
         """
-        SELECT c.texto, c.creado_en, u.nombre AS autor, u.rol
+        SELECT u.nombre AS autor, h.accion, NULL AS comentario, h.creado_en, h.id
+        FROM historial h
+        JOIN usuarios u ON u.id = h.usuario_id
+        WHERE h.incidencia_id = %s
+        UNION ALL
+        SELECT u.nombre, 'comenta la incidencia', c.texto, c.creado_en, c.id
         FROM comentarios c
         JOIN usuarios u ON u.id = c.usuario_id
         WHERE c.incidencia_id = %s
-        ORDER BY c.creado_en
+        ORDER BY creado_en, id
         """,
-        (incidencia_id,),
+        (incidencia_id, incidencia_id),
     ).fetchall()
     tecnicos = conexion.execute(
         "SELECT id, nombre FROM usuarios WHERE rol = 'tecnico' ORDER BY nombre"
@@ -179,77 +194,113 @@ def detalle(incidencia_id):
     return render_template(
         "incidencias/detalle.html",
         incidencia=incidencia,
-        comentarios=comentarios,
+        linea_temporal=linea_temporal,
         tecnicos=tecnicos,
-        cambios=cambios_posibles(incidencia),
         ayuda=siguiente_paso(incidencia),
+        puede_gestionar=puede_gestionar(incidencia),
+        puede_responder=puede_responder(incidencia),
     )
 
 
-@bp.route("/<int:incidencia_id>/asignar", methods=("POST",))
-@tecnico_required
-def asignar(incidencia_id):
+@bp.route("/<int:incidencia_id>/gestionar", methods=("POST",))
+@login_required
+def gestionar(incidencia_id):
     incidencia = obtener_incidencia(incidencia_id)
+    if not puede_gestionar(incidencia):
+        abort(403)
+
     conexion = get_db()
-    tecnico = conexion.execute(
-        "SELECT id FROM usuarios WHERE id = %s AND rol = 'tecnico'",
-        (request.form.get("tecnico_id", type=int),),
-    ).fetchone()
-
-    if incidencia["estado"] == "cerrada":
-        flash("No se puede asignar una incidencia cerrada.", "danger")
-    elif tecnico is None:
-        flash("Elige un técnico.", "danger")
-    else:
-        conexion.execute(
-            "UPDATE incidencias SET tecnico_id = %s WHERE id = %s", (tecnico["id"], incidencia_id)
-        )
-        conexion.commit()
-        flash("Incidencia asignada.", "success")
-    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
-
-
-@bp.route("/<int:incidencia_id>/prioridad", methods=("POST",))
-@tecnico_required
-def cambiar_prioridad(incidencia_id):
-    incidencia = obtener_incidencia(incidencia_id)
+    estado = request.form.get("estado")
     impacto = request.form.get("impacto", type=int)
     urgencia = request.form.get("urgencia", type=int)
+    tecnico = None
+    if request.form.get("tecnico_id"):
+        tecnico = conexion.execute(
+            "SELECT id, nombre FROM usuarios WHERE id = %s AND rol = 'tecnico'",
+            (request.form.get("tecnico_id", type=int),),
+        ).fetchone()
+        if tecnico is None:
+            abort(400)
+    if estado not in ESTADOS or impacto not in IMPACTOS or urgencia not in URGENCIAS:
+        abort(400)
 
-    if incidencia["estado"] == "cerrada":
-        flash("No se puede cambiar una incidencia cerrada.", "danger")
-    elif impacto not in IMPACTOS or urgencia not in URGENCIAS:
-        flash("Elige el impacto y la urgencia.", "danger")
-    else:
-        conexion = get_db()
-        conexion.execute(
-            "UPDATE incidencias SET impacto = %s, urgencia = %s WHERE id = %s",
-            (impacto, urgencia, incidencia_id),
+    if estado == "en_curso" and tecnico is None:
+        flash("Asigna un técnico para ponerla en curso.", "danger")
+        return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+
+    tecnico_id = tecnico["id"] if tecnico else None
+    acciones = []
+    if (impacto, urgencia) != (incidencia["impacto"], incidencia["urgencia"]):
+        acciones.append(
+            f"cambia la prioridad: impacto {IMPACTOS[impacto].lower()}, urgencia {URGENCIAS[urgencia].lower()}"
         )
+    if estado != incidencia["estado"]:
+        acciones.append(ACCIONES[estado])
+    if tecnico_id != incidencia["tecnico_id"]:
+        if tecnico:
+            acciones.append(f"asigna la incidencia a {tecnico['nombre']}")
+        else:
+            acciones.append("deja la incidencia sin técnico")
+
+    if acciones:
+        resuelta_en = None
+        if estado in ("resuelta", "cerrada"):
+            resuelta_en = incidencia["resuelta_en"] or datetime.now(timezone.utc)
+        conexion.execute(
+            """
+            UPDATE incidencias
+            SET estado = %s, tecnico_id = %s, impacto = %s, urgencia = %s, resuelta_en = %s
+            WHERE id = %s
+            """,
+            (estado, tecnico_id, impacto, urgencia, resuelta_en, incidencia_id),
+        )
+        for accion in acciones:
+            apuntar(incidencia_id, accion)
         conexion.commit()
-        flash("Prioridad actualizada.", "success")
+        flash("Cambios guardados.", "success")
+    else:
+        flash("No has cambiado nada.", "info")
     return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
 
 
-@bp.route("/<int:incidencia_id>/estado", methods=("POST",))
-@login_required
-def cambiar_estado(incidencia_id):
+@bp.route("/<int:incidencia_id>/quedarmela", methods=("POST",))
+@tecnico_required
+def quedarmela(incidencia_id):
     incidencia = obtener_incidencia(incidencia_id)
-    estado = request.form["estado"]
-
-    if estado not in cambios_posibles(incidencia):
-        flash("No puedes hacer ese cambio de estado.", "danger")
-    elif estado == "en_curso" and incidencia["tecnico_id"] is None:
-        flash("Asigna un técnico antes de empezarla.", "danger")
+    if incidencia["tecnico_id"] is not None:
+        flash("La incidencia ya tiene técnico.", "danger")
     else:
         conexion = get_db()
-        conexion.execute("UPDATE incidencias SET estado = %s WHERE id = %s", (estado, incidencia_id))
-        if estado == "resuelta":
-            conexion.execute("UPDATE incidencias SET resuelta_en = now() WHERE id = %s", (incidencia_id,))
-        elif estado == "abierta":
-            conexion.execute("UPDATE incidencias SET resuelta_en = NULL WHERE id = %s", (incidencia_id,))
+        conexion.execute(
+            "UPDATE incidencias SET tecnico_id = %s WHERE id = %s", (g.usuario["id"], incidencia_id)
+        )
+        apuntar(incidencia_id, "se queda la incidencia")
         conexion.commit()
-        flash(f"Estado cambiado a: {ESTADOS[estado].lower()}.", "success")
+        flash("La incidencia es tuya.", "success")
+    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+
+
+@bp.route("/<int:incidencia_id>/responder", methods=("POST",))
+@login_required
+def responder(incidencia_id):
+    """Quien creó la incidencia confirma que está resuelta o la reabre."""
+    incidencia = obtener_incidencia(incidencia_id)
+    if not puede_responder(incidencia):
+        abort(403)
+
+    conexion = get_db()
+    if request.form.get("respuesta") == "cerrar":
+        conexion.execute("UPDATE incidencias SET estado = 'cerrada' WHERE id = %s", (incidencia_id,))
+        apuntar(incidencia_id, "confirma que está resuelta y cierra la incidencia")
+        flash("Incidencia cerrada.", "success")
+    else:
+        conexion.execute(
+            "UPDATE incidencias SET estado = 'abierta', resuelta_en = NULL WHERE id = %s",
+            (incidencia_id,),
+        )
+        apuntar(incidencia_id, ACCIONES["abierta"])
+        flash("Incidencia abierta de nuevo.", "success")
+    conexion.commit()
     return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
 
 
