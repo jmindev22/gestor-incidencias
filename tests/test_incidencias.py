@@ -76,6 +76,10 @@ def id_de_usuario(app, email):
         return get_db().execute("SELECT id FROM usuarios WHERE email = %s", (email,)).fetchone()["id"]
 
 
+def asignar_a_marta(app, tecnico, url):
+    tecnico.post(f"{url}/asignar", data={"tecnico_id": id_de_usuario(app, "marta@example.com")})
+
+
 def test_asignar(app, empleado, tecnico):
     url = crear_incidencia(empleado)
     marta = id_de_usuario(app, "marta@example.com")
@@ -92,8 +96,10 @@ def test_asignar(app, empleado, tecnico):
     assert "Sin asignar" not in pagina
 
 
-def test_recorrido_completo(empleado, tecnico):
+def test_recorrido_completo(app, empleado, tecnico):
     url = crear_incidencia(empleado)
+    assert "Asigna un técnico antes" in cambiar_estado(tecnico, url, "en_curso")
+    asignar_a_marta(app, tecnico, url)
     assert "Estado cambiado a: en curso" in cambiar_estado(tecnico, url, "en_curso")
     assert "Estado cambiado a: resuelta" in cambiar_estado(tecnico, url, "resuelta")
     assert "Estado cambiado a: abierta" in cambiar_estado(empleado, url, "abierta")
@@ -102,8 +108,9 @@ def test_recorrido_completo(empleado, tecnico):
     assert "Estado cambiado a: cerrada" in cambiar_estado(empleado, url, "cerrada")
 
 
-def test_cambios_de_estado_no_permitidos(empleado, tecnico):
+def test_cambios_de_estado_no_permitidos(app, empleado, tecnico):
     url = crear_incidencia(empleado)
+    asignar_a_marta(app, tecnico, url)
     error = "No puedes hacer ese cambio de estado"
     assert error in cambiar_estado(empleado, url, "en_curso")
     assert error in cambiar_estado(tecnico, url, "resuelta")
@@ -111,7 +118,31 @@ def test_cambios_de_estado_no_permitidos(empleado, tecnico):
 
     cambiar_estado(tecnico, url, "en_curso")
     cambiar_estado(tecnico, url, "resuelta")
-    assert error in cambiar_estado(tecnico, url, "cerrada")
+    assert error in cambiar_estado(tecnico, url, "abierta")
+
+
+def test_un_tecnico_puede_cerrar_si_nadie_confirma(app, empleado, tecnico):
+    url = crear_incidencia(empleado)
+    asignar_a_marta(app, tecnico, url)
+    cambiar_estado(tecnico, url, "en_curso")
+    cambiar_estado(tecnico, url, "resuelta")
+    assert "Estado cambiado a: cerrada" in cambiar_estado(tecnico, url, "cerrada")
+
+    datos = {"impacto": 1, "urgencia": 1}
+    respuesta = tecnico.post(f"{url}/prioridad", data=datos, follow_redirects=True)
+    assert "No se puede cambiar una incidencia cerrada" in respuesta.text
+
+
+def test_cambiar_prioridad(empleado, tecnico):
+    url = crear_incidencia(empleado, impacto=1, urgencia=1)
+    datos = {"impacto": 3, "urgencia": 2}
+    assert empleado.post(f"{url}/prioridad", data=datos).status_code == 403
+
+    tecnico.post(f"{url}/prioridad", data=datos)
+    assert "impacto bajo, urgencia media" in empleado.get(url).text
+
+    respuesta = tecnico.post(f"{url}/prioridad", data={"impacto": 9, "urgencia": 1}, follow_redirects=True)
+    assert "Elige el impacto y la urgencia" in respuesta.text
 
 
 def test_fecha_de_resolucion(app, empleado, tecnico):
@@ -120,6 +151,7 @@ def test_fecha_de_resolucion(app, empleado, tecnico):
             return get_db().execute("SELECT resuelta_en FROM incidencias").fetchone()["resuelta_en"]
 
     url = crear_incidencia(empleado)
+    asignar_a_marta(app, tecnico, url)
     cambiar_estado(tecnico, url, "en_curso")
     cambiar_estado(tecnico, url, "resuelta")
     assert resuelta_en() is not None

@@ -18,10 +18,10 @@ PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
 
 # Para llegar a cada estado: desde cuál se parte, quién puede hacerlo y el texto del botón.
 CAMBIOS = {
-    "en_curso": {"desde": "abierta", "quien": "tecnico", "boton": "Empezar"},
-    "resuelta": {"desde": "en_curso", "quien": "tecnico", "boton": "Marcar como resuelta"},
-    "cerrada": {"desde": "resuelta", "quien": "creador", "boton": "Confirmar y cerrar"},
-    "abierta": {"desde": "resuelta", "quien": "creador", "boton": "Reabrir"},
+    "en_curso": {"desde": "abierta", "quien": ("tecnico",), "boton": "Empezar"},
+    "resuelta": {"desde": "en_curso", "quien": ("tecnico",), "boton": "Marcar como resuelta"},
+    "cerrada": {"desde": "resuelta", "quien": ("creador", "tecnico"), "boton": "Confirmar y cerrar"},
+    "abierta": {"desde": "resuelta", "quien": ("creador",), "boton": "Reabrir"},
 }
 
 
@@ -54,16 +54,16 @@ def obtener_incidencia(incidencia_id):
 
 
 def cambios_posibles(incidencia):
-    papeles = []
-    if g.usuario["rol"] == "tecnico":
-        papeles.append("tecnico")
-    if incidencia["creada_por"] == g.usuario["id"]:
-        papeles.append("creador")
-    return {
-        estado: cambio["boton"]
-        for estado, cambio in CAMBIOS.items()
-        if cambio["desde"] == incidencia["estado"] and cambio["quien"] in papeles
-    }
+    es_tecnico = g.usuario["rol"] == "tecnico"
+    es_creador = incidencia["creada_por"] == g.usuario["id"]
+    botones = {}
+    for estado, cambio in CAMBIOS.items():
+        permitido = (es_tecnico and "tecnico" in cambio["quien"]) or (
+            es_creador and "creador" in cambio["quien"]
+        )
+        if cambio["desde"] == incidencia["estado"] and permitido:
+            botones[estado] = cambio["boton"]
+    return botones
 
 
 @bp.route("/")
@@ -180,6 +180,28 @@ def asignar(incidencia_id):
     return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
 
 
+@bp.route("/<int:incidencia_id>/prioridad", methods=("POST",))
+@tecnico_required
+def cambiar_prioridad(incidencia_id):
+    incidencia = obtener_incidencia(incidencia_id)
+    impacto = request.form.get("impacto", type=int)
+    urgencia = request.form.get("urgencia", type=int)
+
+    if incidencia["estado"] == "cerrada":
+        flash("No se puede cambiar una incidencia cerrada.", "danger")
+    elif impacto not in IMPACTOS or urgencia not in URGENCIAS:
+        flash("Elige el impacto y la urgencia.", "danger")
+    else:
+        conexion = get_db()
+        conexion.execute(
+            "UPDATE incidencias SET impacto = %s, urgencia = %s WHERE id = %s",
+            (impacto, urgencia, incidencia_id),
+        )
+        conexion.commit()
+        flash("Prioridad actualizada.", "success")
+    return redirect(url_for("incidencias.detalle", incidencia_id=incidencia_id))
+
+
 @bp.route("/<int:incidencia_id>/estado", methods=("POST",))
 @login_required
 def cambiar_estado(incidencia_id):
@@ -188,6 +210,8 @@ def cambiar_estado(incidencia_id):
 
     if estado not in cambios_posibles(incidencia):
         flash("No puedes hacer ese cambio de estado.", "danger")
+    elif estado == "en_curso" and incidencia["tecnico_id"] is None:
+        flash("Asigna un técnico antes de empezarla.", "danger")
     else:
         conexion = get_db()
         conexion.execute("UPDATE incidencias SET estado = %s WHERE id = %s", (estado, incidencia_id))

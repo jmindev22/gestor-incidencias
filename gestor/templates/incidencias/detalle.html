@@ -46,6 +46,22 @@
     <button class="btn btn-outline-secondary">Asignar</button>
   </div>
 </form>
+
+<form class="row g-2 align-items-end mb-3" action="{{ url_for('incidencias.cambiar_prioridad', incidencia_id=incidencia.id) }}" method="post">
+  {% for campo, etiqueta, opciones in [('impacto', 'Impacto', impactos), ('urgencia', 'Urgencia', urgencias)] %}
+  <div class="col-4 col-md-2">
+    <label class="form-label" for="{{ campo }}">{{ etiqueta }}</label>
+    <select class="form-select" id="{{ campo }}" name="{{ campo }}">
+      {% for valor, texto in opciones.items() %}
+      <option value="{{ valor }}" {{ 'selected' if valor == incidencia[campo] }}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <div class="col-auto">
+    <button class="btn btn-outline-secondary">Cambiar prioridad</button>
+  </div>
+</form>
 {% endif %}
 
 <h2 class="h5 mt-4">Comentarios</h2>
