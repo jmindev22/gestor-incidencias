@@ -28,6 +28,18 @@
   </dd>
   <dt class="col-sm-3">Técnico</dt>
   <dd class="col-sm-9">{{ incidencia.tecnico or 'Sin asignar' }}</dd>
+  {% if incidencia.equipo_id %}
+  <dt class="col-sm-3">Equipo</dt>
+  <dd class="col-sm-9">
+    <i class="bi bi-{{ tipos_equipo[incidencia.equipo_tipo][1] }}" aria-hidden="true"></i>
+    {% set nombre_equipo = incidencia.equipo_marca ~ ' ' ~ incidencia.equipo_modelo ~ ' (' ~ incidencia.equipo_codigo ~ ')' %}
+    {% if g.usuario.rol != 'empleado' or incidencia.equipo_usuario_id == g.usuario.id %}
+    <a href="{{ url_for('equipos.detalle', equipo_id=incidencia.equipo_id) }}">{{ nombre_equipo }}</a>
+    {% else %}
+    {{ nombre_equipo }}
+    {% endif %}
+  </dd>
+  {% endif %}
 </dl>
 
 <p style="white-space: pre-line">{{ incidencia.descripcion }}</p>

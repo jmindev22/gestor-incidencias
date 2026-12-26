@@ -30,6 +30,15 @@
     </div>
     {% endfor %}
   </div>
+  <div class="mb-3">
+    <label class="form-label" for="equipo_id">Equipo</label>
+    <select class="form-select" id="equipo_id" name="equipo_id">
+      <option value="">Ninguno o no lo sé</option>
+      {% for equipo in equipos %}
+      <option value="{{ equipo.id }}" {{ 'selected' if equipo.id == equipo_id }}>{{ tipos_equipo[equipo.tipo][0] }} {{ equipo.marca }} {{ equipo.modelo }} ({{ equipo.codigo }}{% if equipo.ubicacion %}, {{ equipo.ubicacion }}{% endif %})</option>
+      {% endfor %}
+    </select>
+  </div>
   <button class="btn btn-primary">Crear incidencia</button>
 </form>
 {% endblock %}
