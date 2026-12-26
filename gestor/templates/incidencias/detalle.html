@@ -3,18 +3,19 @@
 {% block titulo %}Incidencia {{ incidencia.id }}{% endblock %}
 
 {% block contenido %}
+<section class="panel">
 <p><a href="{{ url_for('incidencias.listado') }}">Volver al listado</a></p>
 <h1 class="h3">{{ incidencia.titulo }}</h1>
 <p class="text-secondary">
   N.º {{ incidencia.id }}, creada por {{ incidencia.creador }} el {{ incidencia.creada_en.strftime('%d/%m/%Y a las %H:%M') }}
 </p>
 
-<ol class="list-unstyled d-flex gap-1 text-center mb-2">
+<ol class="list-unstyled d-flex flex-wrap gap-2 mb-2">
   {% for valor, texto in estados.items() %}
   {% if valor == incidencia.estado %}
-  <li class="flex-fill rounded py-1 fw-bold text-bg-{{ colores[valor] }}" aria-current="step">{{ texto }}</li>
+  <li class="etiqueta etiqueta-{{ valor }}" aria-current="step">{{ texto }}</li>
   {% else %}
-  <li class="flex-fill rounded py-1 bg-light text-secondary">{{ texto }}</li>
+  <li class="etiqueta etiqueta-apagada">{{ texto }}</li>
   {% endif %}
   {% endfor %}
 </ol>
@@ -32,7 +33,7 @@
     {% if incidencia.estado in ('resuelta', 'cerrada') %}
     ({{ 'resuelta fuera de plazo' if incidencia.retrasada else 'resuelta a tiempo' }})
     {% elif incidencia.retrasada %}
-    <span class="badge text-bg-danger">Con retraso</span>
+    <span class="etiqueta etiqueta-retraso">Con retraso</span>
     {% endif %}
   </dd>
   <dt class="col-sm-3">Técnico</dt>
@@ -54,20 +55,22 @@
 <p style="white-space: pre-line">{{ incidencia.descripcion }}</p>
 
 {% if puede_responder %}
-<form class="d-flex gap-2 mb-3" action="{{ url_for('incidencias.responder', incidencia_id=incidencia.id) }}" method="post">
+<form class="d-flex gap-2" action="{{ url_for('incidencias.responder', incidencia_id=incidencia.id) }}" method="post">
   <button class="btn btn-success" name="respuesta" value="cerrar">Confirmar y cerrar</button>
   <button class="btn btn-outline-secondary" name="respuesta" value="reabrir">Reabrir</button>
 </form>
 {% endif %}
 
 {% if g.usuario.rol == 'tecnico' and not incidencia.tecnico_id %}
-<form class="mb-3" action="{{ url_for('incidencias.quedarmela', incidencia_id=incidencia.id) }}" method="post">
+<form action="{{ url_for('incidencias.quedarmela', incidencia_id=incidencia.id) }}" method="post">
   <button class="btn btn-primary">Quedármela</button>
 </form>
 {% endif %}
 
+</section>
+
 {% if puede_gestionar %}
-<form class="border rounded p-3 mb-4" action="{{ url_for('incidencias.gestionar', incidencia_id=incidencia.id) }}" method="post">
+<form class="panel" action="{{ url_for('incidencias.gestionar', incidencia_id=incidencia.id) }}" method="post">
   <h2 class="h5">Gestionar</h2>
   <div class="row g-3">
     {% for campo, etiqueta, opciones in [
@@ -98,6 +101,7 @@
 </form>
 {% endif %}
 
+<section class="panel">
 <h2 class="h5">Línea temporal</h2>
 <ol class="list-unstyled border-start border-2 ps-3">
   {% for paso in linea_temporal %}
@@ -114,4 +118,5 @@
   <textarea class="form-control mb-2" id="texto" name="texto" rows="3" required></textarea>
   <button class="btn btn-primary">Comentar</button>
 </form>
+</section>
 {% endblock %}

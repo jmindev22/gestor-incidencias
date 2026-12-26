@@ -17,12 +17,6 @@ ESTADOS = {
     "resuelta": "Resuelta",
     "cerrada": "Cerrada",
 }
-COLORES = {
-    "abierta": "primary",
-    "en_curso": "warning",
-    "resuelta": "success",
-    "cerrada": "secondary",
-}
 IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
 URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
@@ -70,7 +64,6 @@ ACCIONES = {
 def textos():
     return {
         "estados": ESTADOS,
-        "colores": COLORES,
         "impactos": IMPACTOS,
         "urgencias": URGENCIAS,
         "prioridades": PRIORIDADES,

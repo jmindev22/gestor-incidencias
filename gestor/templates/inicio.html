@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% macro tarjeta(numero, texto, color, filtros) %}
+{% macro tarjeta(numero, texto, etiqueta, filtros) %}
 <div class="col">
-  <a class="card h-100 text-decoration-none border-{{ color }}" href="{{ url_for('incidencias.listado', **filtros) }}">
+  <a class="card h-100 text-decoration-none" href="{{ url_for('incidencias.listado', **filtros) }}">
     <div class="card-body">
       <div class="display-5">{{ numero }}</div>
-      <div class="text-secondary">{{ texto }}</div>
+      <div class="etiqueta etiqueta-{{ etiqueta }}">{{ texto }}</div>
     </div>
   </a>
 </div>
@@ -14,38 +14,41 @@
 {% block titulo %}Inicio{% endblock %}
 
 {% block contenido %}
+<section class="panel">
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Hola, {{ g.usuario.nombre }}</h1>
   <a class="btn btn-primary" href="{{ url_for('incidencias.nueva') }}">Nueva incidencia</a>
 </div>
 
-<div class="row row-cols-2 row-cols-md-3 g-3 mb-4">
+<div class="row row-cols-2 row-cols-md-3 g-3">
   {% if g.usuario.rol == 'empleado' %}
-  {{ tarjeta(totales.sin_resolver, 'Sin resolver', 'primary', {'mostrar': 'sin_resolver'}) }}
-  {{ tarjeta(totales.resueltas, 'Esperan tu confirmación', 'success', {'estado': 'resuelta'}) }}
+  {{ tarjeta(totales.sin_resolver, 'Sin resolver', 'abierta', {'mostrar': 'sin_resolver'}) }}
+  {{ tarjeta(totales.resueltas, 'Esperan tu confirmación', 'resuelta', {'estado': 'resuelta'}) }}
   {% elif g.usuario.rol == 'tecnico' %}
-  {{ tarjeta(totales.asignadas, 'Asignadas a ti', 'primary', {'mostrar': 'asignadas'}) }}
-  {{ tarjeta(totales.sin_tecnico, 'Sin técnico', 'warning', {'mostrar': 'sin_tecnico'}) }}
-  {{ tarjeta(totales.retrasadas, 'Con retraso', 'danger', {'mostrar': 'retrasadas'}) }}
+  {{ tarjeta(totales.asignadas, 'Asignadas a ti', 'abierta', {'mostrar': 'asignadas'}) }}
+  {{ tarjeta(totales.sin_tecnico, 'Sin técnico', 'sin_tecnico', {'mostrar': 'sin_tecnico'}) }}
+  {{ tarjeta(totales.retrasadas, 'Con retraso', 'retraso', {'mostrar': 'retrasadas'}) }}
   {% else %}
-  {{ tarjeta(totales.abiertas, 'Abiertas', 'primary', {'estado': 'abierta'}) }}
-  {{ tarjeta(totales.en_curso, 'En curso', 'warning', {'estado': 'en_curso'}) }}
-  {{ tarjeta(totales.resueltas, 'Resueltas', 'success', {'estado': 'resuelta'}) }}
-  {{ tarjeta(totales.cerradas, 'Cerradas', 'secondary', {'estado': 'cerrada'}) }}
-  {{ tarjeta(totales.sin_tecnico, 'Sin técnico', 'warning', {'mostrar': 'sin_tecnico'}) }}
-  {{ tarjeta(totales.retrasadas, 'Con retraso', 'danger', {'mostrar': 'retrasadas'}) }}
+  {{ tarjeta(totales.abiertas, 'Abiertas', 'abierta', {'estado': 'abierta'}) }}
+  {{ tarjeta(totales.en_curso, 'En curso', 'en_curso', {'estado': 'en_curso'}) }}
+  {{ tarjeta(totales.resueltas, 'Resueltas', 'resuelta', {'estado': 'resuelta'}) }}
+  {{ tarjeta(totales.cerradas, 'Cerradas', 'cerrada', {'estado': 'cerrada'}) }}
+  {{ tarjeta(totales.sin_tecnico, 'Sin técnico', 'sin_tecnico', {'mostrar': 'sin_tecnico'}) }}
+  {{ tarjeta(totales.retrasadas, 'Con retraso', 'retraso', {'mostrar': 'retrasadas'}) }}
   {% endif %}
 </div>
+</section>
 
+<section class="panel">
 <h2 class="h5">Más urgentes</h2>
 {% if urgentes %}
-<ul class="list-group mb-4">
+<ul class="list-group">
   {% for incidencia in urgentes %}
   <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
     <a href="{{ url_for('incidencias.detalle', incidencia_id=incidencia.id) }}">{{ incidencia.titulo }}</a>
     <span class="text-secondary">{{ prioridades[incidencia.prioridad] }} · {{ incidencia.tecnico or 'Sin asignar' }}</span>
     <span class="ms-auto">
-      {% if incidencia.retrasada %}<span class="badge text-bg-danger">Con retraso</span>{% endif %}
+      {% if incidencia.retrasada %}<span class="etiqueta etiqueta-retraso">Con retraso</span>{% endif %}
       Límite: {{ incidencia.limite.strftime('%d/%m/%Y %H:%M') }}
     </span>
   </li>
@@ -54,13 +57,16 @@
 {% else %}
 <p>No hay nada pendiente.</p>
 {% endif %}
+</section>
 
 {% if carga %}
+<section class="panel">
 <h2 class="h5">Incidencias sin resolver por técnico</h2>
 <ul class="list-group">
   {% for tecnico in carga %}
   <li class="list-group-item d-flex justify-content-between">{{ tecnico.nombre }} <strong>{{ tecnico.total }}</strong></li>
   {% endfor %}
 </ul>
+</section>
 {% endif %}
 {% endblock %}

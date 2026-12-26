@@ -1,0 +1,126 @@
+:root {
+  --alfombrilla: #1f4569;
+  --negro: #23272a;
+  --azul: #1c4f9c;
+  --ocre: #8a4b08;
+  --verde: #22683e;
+  --gris: #59636a;
+  --rojo: #b3261e;
+  --morado: #6a3d8f;
+
+  --bs-body-font-family: "IBM Plex Sans", Arial, sans-serif;
+  --bs-body-color: var(--negro);
+  --bs-link-color-rgb: 28, 79, 156;
+  --bs-link-hover-color-rgb: 18, 52, 104;
+}
+
+/* Alfombrilla de corte: una línea marcada cada cinco finas */
+body {
+  min-height: 100vh;
+  background-color: var(--alfombrilla);
+  background-image:
+    linear-gradient(#ffffff2b 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff2b 1px, transparent 1px),
+    linear-gradient(#ffffff12 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+/* La regla del borde superior */
+.cabecera {
+  padding: 28px 0 4px;
+  background:
+    repeating-linear-gradient(90deg, #ffffffb0 0 1px, transparent 1px 120px) 0 0 / 100% 15px no-repeat,
+    repeating-linear-gradient(90deg, #ffffff8c 0 1px, transparent 1px 24px) 0 0 / 100% 7px no-repeat;
+}
+
+.cabecera .marca {
+  padding: 10px 16px 9px;
+  font-size: 1.3rem;
+}
+
+.cabecera a:hover,
+.cabecera button:hover {
+  background-color: #000;
+}
+
+.cabecera .actual,
+.cabecera .actual:hover {
+  background-color: #fff;
+  color: var(--negro);
+}
+
+.cabecera .etiqueta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px #0005;
+}
+
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
+.panel-estrecho {
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+/* Tiras de rotuladora */
+.etiqueta {
+  display: inline-block;
+  padding: 6px 9px 5px;
+  border: 0;
+  border-radius: 2px;
+  background-color: var(--negro);
+  color: #fff;
+  font: 0.9rem/1.1 "Share Tech Mono", Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px #0006, inset 0 1px 0 #ffffff40, inset 0 -1px 0 #0003;
+}
+
+.etiqueta-abierta, .etiqueta-asignado { background-color: var(--azul); }
+.etiqueta-en_curso, .etiqueta-en_reparacion { background-color: var(--ocre); }
+.etiqueta-resuelta, .etiqueta-disponible { background-color: var(--verde); }
+.etiqueta-cerrada, .etiqueta-retirado { background-color: var(--gris); }
+.etiqueta-comun { background-color: var(--morado); }
+.etiqueta-retraso { background-color: var(--rojo); }
+.etiqueta-apagada { background-color: #dfe4e7; color: #4a5459; }
+
+.card .etiqueta { white-space: normal; }
+
+.card { --bs-card-border-radius: 3px; }
+a.card:hover, .card:has(.stretched-link:hover) { border-color: var(--azul); }
+
+.list-group { --bs-list-group-border-radius: 3px; }
+
+.btn { --bs-btn-border-radius: 3px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--azul);
+  --bs-btn-border-color: var(--azul);
+  --bs-btn-hover-bg: #163f7d;
+  --bs-btn-hover-border-color: #163f7d;
+  --bs-btn-active-bg: #123468;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--azul);
+  --bs-btn-border-color: var(--azul);
+  --bs-btn-hover-bg: var(--azul);
+  --bs-btn-hover-border-color: var(--azul);
+}
+
+.pagination {
+  --bs-pagination-active-bg: var(--azul);
+  --bs-pagination-active-border-color: var(--azul);
+}

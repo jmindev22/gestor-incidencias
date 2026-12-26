@@ -4,6 +4,7 @@
 {% block titulo %}Incidencias{% endblock %}
 
 {% block contenido %}
+<section class="panel">
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ 'Mis incidencias' if g.usuario.rol == 'empleado' else 'Incidencias' }}</h1>
   <a class="btn btn-primary" href="{{ url_for('incidencias.nueva') }}">Nueva incidencia</a>
@@ -52,7 +53,7 @@
 </form>
 
 {% if incidencias %}
-<div class="table-responsive">
+<div class="table-responsive mb-3">
   <table class="table">
     <thead>
       <tr>
@@ -73,14 +74,14 @@
         <td>{{ incidencia.id }}</td>
         <td><a href="{{ url_for('incidencias.detalle', incidencia_id=incidencia.id) }}">{{ incidencia.titulo }}</a></td>
         <td>{{ prioridades[incidencia.prioridad] }}</td>
-        <td><span class="badge text-bg-{{ colores[incidencia.estado] }}">{{ estados[incidencia.estado] }}</span></td>
+        <td><span class="etiqueta etiqueta-{{ incidencia.estado }}">{{ estados[incidencia.estado] }}</span></td>
         <td>{{ incidencia.creador }}</td>
         <td>{{ incidencia.tecnico or 'Sin asignar' }}</td>
-        <td>{{ incidencia.creada_en.strftime('%d/%m/%Y %H:%M') }}</td>
-        <td>
+        <td class="text-nowrap">{{ incidencia.creada_en.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="text-nowrap">
           {{ incidencia.limite.strftime('%d/%m/%Y %H:%M') }}
           {% if incidencia.retrasada and incidencia.estado in ('abierta', 'en_curso') %}
-          <span class="badge text-bg-danger">Con retraso</span>
+          <span class="etiqueta etiqueta-retraso">Con retraso</span>
           {% endif %}
         </td>
       </tr>
@@ -92,4 +93,5 @@
 {% else %}
 <p>No hay incidencias que mostrar.</p>
 {% endif %}
+</section>
 {% endblock %}

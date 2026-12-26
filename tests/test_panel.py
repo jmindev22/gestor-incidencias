@@ -27,7 +27,7 @@ def crear(app, titulo, creador, tecnico=None, estado="abierta", impacto=2, urgen
 def tarjetas(cliente):
     """Devuelve el número de cada tarjeta del panel."""
     encontradas = re.findall(
-        r'display-5">(\d+)</div>\s*<div class="text-secondary">([^<]+)<', cliente.get("/").text
+        r'display-5">(\d+)</div>\s*<div class="etiqueta [^"]+">([^<]+)<', cliente.get("/").text
     )
     return {texto: int(numero) for numero, texto in encontradas}
 

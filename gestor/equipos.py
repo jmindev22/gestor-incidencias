@@ -30,13 +30,6 @@ ESTADOS = {
     "en_reparacion": "En reparación",
     "retirado": "Retirado",
 }
-COLORES = {
-    "disponible": "success",
-    "asignado": "primary",
-    "comun": "info",
-    "en_reparacion": "warning",
-    "retirado": "secondary",
-}
 
 EJEMPLOS = [
     ("POR-001", "portatil", "Lenovo", "ThinkPad E14", "asignado", "", "empleado"),
@@ -56,7 +49,7 @@ EJEMPLOS = [
 
 @bp.app_context_processor
 def textos():
-    return {"tipos_equipo": TIPOS, "estados_equipo": ESTADOS, "colores_equipo": COLORES}
+    return {"tipos_equipo": TIPOS, "estados_equipo": ESTADOS}
 
 
 def obtener_equipo(equipo_id):

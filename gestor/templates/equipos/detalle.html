@@ -3,13 +3,14 @@
 {% block titulo %}{{ equipo.codigo }}{% endblock %}
 
 {% block contenido %}
+<section class="panel">
 <p><a href="{{ url_for('equipos.listado') }}">Volver al listado</a></p>
 <div class="d-flex align-items-center gap-3 mb-3">
   <i class="bi bi-{{ tipos_equipo[equipo.tipo][1] }} display-3 text-secondary" aria-hidden="true"></i>
   <div>
     <h1 class="h3 mb-1">{{ equipo.marca }} {{ equipo.modelo }}</h1>
-    <span class="text-secondary">{{ tipos_equipo[equipo.tipo][0] }} · {{ equipo.codigo }}</span>
-    <span class="badge text-bg-{{ colores_equipo[equipo.estado] }}">{{ estados_equipo[equipo.estado] }}</span>
+    <span class="text-secondary">{{ tipos_equipo[equipo.tipo][0] }} · {{ estados_equipo[equipo.estado] }}</span>
+    <div class="mt-2"><span class="etiqueta etiqueta-{{ equipo.estado }}">{{ equipo.codigo }}</span></div>
   </div>
 </div>
 
@@ -22,7 +23,7 @@
   <dd class="col-sm-9">{{ equipo.numero_serie or 'Sin indicar' }}</dd>
 </dl>
 
-<div class="d-flex gap-2 mb-4">
+<div class="d-flex gap-2">
   {% if equipo.estado != 'retirado' %}
   <a class="btn btn-primary" href="{{ url_for('incidencias.nueva', equipo_id=equipo.id) }}">Abrir incidencia</a>
   {% endif %}
@@ -30,14 +31,16 @@
   <a class="btn btn-outline-secondary" href="{{ url_for('equipos.editar', equipo_id=equipo.id) }}">Editar</a>
   {% endif %}
 </div>
+</section>
 
+<section class="panel">
 <h2 class="h5">Incidencias de este equipo</h2>
 {% if incidencias %}
 <ul class="list-group">
   {% for incidencia in incidencias %}
   <li class="list-group-item d-flex flex-wrap gap-2 align-items-center">
     <a href="{{ url_for('incidencias.detalle', incidencia_id=incidencia.id) }}">{{ incidencia.titulo }}</a>
-    <span class="badge text-bg-{{ colores[incidencia.estado] }}">{{ estados[incidencia.estado] }}</span>
+    <span class="etiqueta etiqueta-{{ incidencia.estado }}">{{ estados[incidencia.estado] }}</span>
     <span class="text-secondary small ms-auto">{{ incidencia.creada_en.strftime('%d/%m/%Y %H:%M') }}</span>
   </li>
   {% endfor %}
@@ -45,4 +48,5 @@
 {% else %}
 <p>No tiene incidencias.</p>
 {% endif %}
+</section>
 {% endblock %}

@@ -3,11 +3,14 @@
 {% block titulo %}Mi cuenta{% endblock %}
 
 {% block contenido %}
+<section class="panel">
 <h1 class="h3">Mi cuenta</h1>
 <p>{{ g.usuario.nombre }} · {{ g.usuario.email }} · {{ roles[g.usuario.rol] }}</p>
 <p><a class="btn btn-outline-secondary" href="{{ url_for('auth.cambiar_password') }}">Cambiar contraseña</a></p>
+</section>
 
-<h2 class="h5 mt-4">Tokens de la API</h2>
+<section class="panel">
+<h2 class="h5">Tokens de la API</h2>
 <p>Un token permite que otro programa use la API con tus permisos. No lo compartas.</p>
 
 {% if token_nuevo %}
@@ -43,4 +46,5 @@
     <button class="btn btn-primary">Crear token</button>
   </div>
 </form>
+</section>
 {% endblock %}

@@ -1,5 +1,5 @@
 {% macro enlaces(ruta, filtros, pagina) %}
-<nav class="d-flex flex-wrap justify-content-between align-items-center mt-3" aria-label="Páginas">
+<nav class="d-flex flex-wrap justify-content-between align-items-center" aria-label="Páginas">
   <span class="text-secondary">{{ pagina.total }} resultado{{ '' if pagina.total == 1 else 's' }}</span>
   {% if pagina.ultima > 1 %}
   <ul class="pagination mb-0">
