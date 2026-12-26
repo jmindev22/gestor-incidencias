@@ -2,9 +2,11 @@
 
 [![Tests](https://github.com/jmindev22/gestor-incidencias/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/jmindev22/gestor-incidencias/actions/workflows/tests.yml)
 
-Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
+Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña. Los empleados avisan de un problema, los técnicos lo resuelven y todo queda registrado.
 
-**Estado:** en desarrollo. La aplicación y la API ya funcionan. Falta publicarla.
+Es un proyecto personal para practicar Python, SQL y pruebas automáticas. No está publicado en internet: se instala en local.
+
+![Panel del administrador, con el recuento de incidencias por estado y las más urgentes](capturas/panel.png)
 
 ## Qué se puede hacer
 
@@ -12,11 +14,31 @@ Aplicación web para gestionar las incidencias informáticas y el inventario de 
 - **Técnicos:** ver todas las incidencias, quedarse con las que no tienen técnico y gestionar las suyas: estado, prioridad y paso a otro compañero. También mantienen el inventario.
 - **Administradores:** asignar y gestionar cualquier incidencia, mantener el inventario y gestionar las cuentas. No se les pueden asignar incidencias.
 
-Cada incidencia tiene una línea temporal con todo lo que ha pasado: quién la creó, a quién se asignó, cada cambio de estado o prioridad y los comentarios.
+El panel de inicio cambia según el rol. Los listados tienen buscador, filtros y páginas, y los técnicos y administradores pueden exportarlos a CSV.
+
+![Listado de incidencias con filtros, estados y fechas límite](capturas/listado.png)
+
+Cada incidencia tiene una línea temporal con quién hizo cada cambio y cuándo.
+
+<details>
+<summary>Ver la ficha de una incidencia</summary>
+
+![Ficha de una incidencia con su estado, su gestión y la línea temporal](capturas/incidencia.png)
+
+</details>
 
 Al abrir una incidencia se puede indicar el equipo afectado, y la ficha de cada equipo muestra las averías que ha tenido.
 
-El panel de inicio cambia según el rol y destaca lo más urgente. Cada incidencia tiene un plazo de resolución que depende de su prioridad:
+<details>
+<summary>Ver el inventario</summary>
+
+![Inventario de equipos con su tipo, código, estado y usuario](capturas/equipos.png)
+
+</details>
+
+### Prioridades y plazos
+
+La prioridad se calcula a partir del impacto y la urgencia, y marca el plazo para resolver la incidencia:
 
 | Prioridad | Plazo |
 |---|---|
@@ -26,16 +48,12 @@ El panel de inicio cambia según el rol y destaca lo más urgente. Cada incidenc
 | Baja | 3 días |
 | Muy baja | 7 días |
 
-Los listados tienen buscador, filtros y páginas. Técnicos y administradores pueden exportarlos a CSV.
-
-La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abierta, en curso, resuelta y cerrada.
-
 ## Tecnologías
 
-- Python, Flask y Flask-WTF
-- PostgreSQL
-- HTML, CSS, Bootstrap y Bootstrap Icons
-- pytest y GitHub Actions
+- **Aplicación:** Python, Flask y Flask-WTF
+- **Base de datos:** PostgreSQL, con SQL escrito a mano y psycopg
+- **Interfaz:** plantillas Jinja, Bootstrap y CSS propio
+- **Pruebas:** pytest y GitHub Actions
 
 ## Instalación
 
@@ -122,3 +140,9 @@ GitHub Actions los ejecuta en cada subida a `main` y en cada pull request. En lo
 ```powershell
 .venv\Scripts\python -m pytest
 ```
+
+## Limitaciones
+
+- No se puede recuperar una contraseña olvidada.
+- Los plazos cuentan también las noches y los fines de semana.
+- No envía avisos por email.
