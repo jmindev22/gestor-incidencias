@@ -2,7 +2,7 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. Las cuentas, las incidencias, el inventario y el panel ya funcionan. Falta la API.
+**Estado:** en desarrollo. La aplicación y la API ya funcionan. Faltan el diseño y la publicación.
 
 ## Qué se puede hacer
 
@@ -84,6 +84,26 @@ Para tener datos con los que probar, este comando añade 12 equipos de ejemplo a
 
 ```powershell
 .venv\Scripts\python -m flask --app gestor cargar-ejemplos
+```
+
+## API
+
+Cada usuario crea sus tokens en «Mi cuenta» (su nombre, arriba a la derecha) y los envía en la cabecera `Authorization: Bearer <token>`. Por la API se ve lo mismo que en la web.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/incidencias` | Lista las incidencias |
+| GET | `/api/incidencias/<id>` | Muestra una incidencia |
+| POST | `/api/incidencias` | Crea una incidencia |
+| GET | `/api/equipos` | Lista los equipos |
+| GET | `/api/equipos/<id>` | Muestra un equipo |
+
+Los listados van por páginas (`?pagina=2`) y admiten los mismos filtros que la web, como `?mostrar=retrasadas` o `?buscar=impresora`.
+
+Para crear una incidencia se envía un JSON. `equipo_id` es opcional; en `impacto` y `urgencia`, 1 es alto, 2 medio y 3 bajo.
+
+```json
+{"titulo": "No imprime", "descripcion": "Atasco de papel", "impacto": 2, "urgencia": 1}
 ```
 
 ## Tests
