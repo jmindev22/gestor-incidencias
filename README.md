@@ -1,5 +1,7 @@
 # Gestor de incidencias
 
+[![Tests](https://github.com/jmindev22/gestor-incidencias/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/jmindev22/gestor-incidencias/actions/workflows/tests.yml)
+
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
 **Estado:** en desarrollo. La aplicación y la API ya funcionan. Falta publicarla.
@@ -33,7 +35,7 @@ La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abi
 - Python y Flask
 - PostgreSQL
 - HTML, CSS, Bootstrap y Bootstrap Icons
-- pytest
+- pytest y GitHub Actions
 
 ## Instalación
 
@@ -108,7 +110,7 @@ Para crear una incidencia se envía un JSON. `equipo_id` es opcional; en `impact
 
 ## Tests
 
-Usan la base de datos `gestor_incidencias_test`, así que no tocan los datos de desarrollo.
+GitHub Actions los ejecuta en cada subida a `main` y en cada pull request. En local usan la base de datos `gestor_incidencias_test`, así que no tocan los datos de desarrollo.
 
 ```powershell
 .venv\Scripts\python -m pytest
