@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block titulo %}Nueva incidencia{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Nueva incidencia</h1>
+<form method="post">
+  <div class="mb-3">
+    <label class="form-label" for="titulo">Título</label>
+    <input class="form-control" id="titulo" name="titulo" value="{{ request.form.titulo }}" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="descripcion">Descripción</label>
+    <textarea class="form-control" id="descripcion" name="descripcion" rows="5" required>{{ request.form.descripcion }}</textarea>
+  </div>
+  <div class="row">
+    {% for campo, etiqueta, ayuda in [
+      ('impacto', 'Impacto', '¿A cuánta gente afecta?'),
+      ('urgencia', 'Urgencia', '¿Cuánto puede esperar?'),
+    ] %}
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="{{ campo }}">{{ etiqueta }}</label>
+      <select class="form-select" id="{{ campo }}" name="{{ campo }}" required>
+        <option value="">Elige una opción</option>
+        {% for valor, texto in niveles.items() %}
+        <option value="{{ valor }}" {{ 'selected' if request.form[campo] == valor|string }}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-text">{{ ayuda }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <button class="btn btn-primary">Crear incidencia</button>
+</form>
+{% endblock %}

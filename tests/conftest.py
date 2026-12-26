@@ -3,6 +3,7 @@ import os
 import pytest
 
 from gestor import create_app
+from gestor.auth import crear_usuario
 from gestor.db import get_db, init_db
 
 TEST_DATABASE_URL = os.environ.get(
@@ -32,3 +33,13 @@ def empleado(client):
     client.post("/registro", data=datos)
     client.post("/login", data=datos)
     return client
+
+
+@pytest.fixture
+def tecnico(app):
+    """Otro cliente, con la sesión iniciada como Marta, una técnica."""
+    with app.app_context():
+        crear_usuario("Marta", "marta@example.com", "clave-de-marta", rol="tecnico")
+    cliente = app.test_client()
+    cliente.post("/login", data={"email": "marta@example.com", "password": "clave-de-marta"})
+    return cliente

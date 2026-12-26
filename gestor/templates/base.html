@@ -12,6 +12,7 @@
       <a class="navbar-brand" href="{{ url_for('inicio') }}">Gestor de incidencias</a>
       {% if g.usuario %}
       <form class="d-flex align-items-center gap-3" action="{{ url_for('auth.logout') }}" method="post">
+        <a class="link-light" href="{{ url_for('incidencias.listado') }}">Incidencias</a>
         <span class="text-light">{{ g.usuario.nombre }} ({{ 'técnico' if g.usuario.rol == 'tecnico' else 'empleado' }})</span>
         <button class="btn btn-outline-light btn-sm">Salir</button>
       </form>
