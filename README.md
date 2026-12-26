@@ -8,11 +8,13 @@ Aplicación web para gestionar las incidencias informáticas y el inventario de 
 
 - **Empleados:** abrir incidencias, seguir las suyas, comentarlas, confirmar que están resueltas o reabrirlas, y ver sus equipos.
 - **Técnicos:** ver todas las incidencias, quedarse con las que no tienen técnico y gestionar las suyas: estado, prioridad y paso a otro compañero. También mantienen el inventario.
-- **Administradores:** asignar y gestionar cualquier incidencia, y mantener el inventario. No se les pueden asignar a ellos.
+- **Administradores:** asignar y gestionar cualquier incidencia, mantener el inventario y gestionar las cuentas. No se les pueden asignar incidencias.
 
 Cada incidencia tiene una línea temporal con todo lo que ha pasado: quién la creó, a quién se asignó, cada cambio de estado o prioridad y los comentarios.
 
 Al abrir una incidencia se puede indicar el equipo afectado, y la ficha de cada equipo muestra las averías que ha tenido.
+
+Los listados tienen buscador, filtros y páginas. Técnicos y administradores pueden exportarlos a CSV.
 
 La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abierta, en curso, resuelta y cerrada.
 
@@ -60,12 +62,13 @@ Necesitas Python 3.10 o superior y PostgreSQL, con su carpeta `bin` en el PATH. 
 
 La aplicación queda disponible en http://127.0.0.1:5000.
 
-Las cuentas creadas desde la web son siempre de empleado. Los técnicos y los administradores se crean desde la terminal:
+Quien se registra en la web es siempre empleado. El primer administrador se crea desde la terminal, y después puede crear el resto de cuentas en la página «Usuarios»:
 
 ```powershell
-.venv\Scripts\python -m flask --app gestor crear-tecnico
 .venv\Scripts\python -m flask --app gestor crear-admin
 ```
+
+Las cuentas que crea el administrador llevan una contraseña temporal, que hay que cambiar al entrar por primera vez.
 
 Para tener datos con los que probar, este comando añade 12 equipos de ejemplo al inventario:
 
