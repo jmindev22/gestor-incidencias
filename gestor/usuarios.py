@@ -3,6 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from .auth import ROLES, admin_required, crear_usuario, validar_registro
 from .db import get_db
+from .incidencias import SIN_RESOLVER, apuntar
 
 bp = Blueprint("usuarios", __name__, url_prefix="/usuarios")
 
@@ -76,6 +77,23 @@ def eliminar(usuario_id):
     return redirect(url_for("usuarios.listado"))
 
 
+def repartir(incidencias, tecnico):
+    """Pasa las incidencias a otro técnico, o las deja abiertas si no hay ninguno."""
+    conexion = get_db()
+    for incidencia in incidencias:
+        if tecnico:
+            conexion.execute(
+                "UPDATE incidencias SET tecnico_id = %s WHERE id = %s", (tecnico["id"], incidencia["id"])
+            )
+            apuntar(incidencia["id"], f"asigna la incidencia a {tecnico['nombre']}")
+        else:
+            conexion.execute(
+                "UPDATE incidencias SET tecnico_id = NULL, estado = 'abierta' WHERE id = %s",
+                (incidencia["id"],),
+            )
+            apuntar(incidencia["id"], "deja la incidencia abierta y sin técnico")
+
+
 @bp.route("/<int:usuario_id>/editar", methods=("POST",))
 @admin_required
 def editar(usuario_id):
@@ -89,6 +107,33 @@ def editar(usuario_id):
         return redirect(url_for("usuarios.listado"))
 
     conexion = get_db()
+    if rol != "tecnico" or activo == "no":
+        incidencias = conexion.execute(
+            f"SELECT i.id FROM incidencias i WHERE i.tecnico_id = %s AND {SIN_RESOLVER}", (usuario_id,)
+        ).fetchall()
+        tecnicos = conexion.execute(
+            "SELECT id, nombre FROM usuarios WHERE rol = 'tecnico' AND activo AND id <> %s ORDER BY nombre",
+            (usuario_id,),
+        ).fetchall()
+        if incidencias and "pasar_a" not in request.form:
+            usuario = conexion.execute(
+                "SELECT id, nombre FROM usuarios WHERE id = %s", (usuario_id,)
+            ).fetchone()
+            return render_template(
+                "usuarios/repartir.html",
+                usuario=usuario,
+                total=len(incidencias),
+                tecnicos=tecnicos,
+                rol=rol,
+                activo=activo,
+            )
+        if incidencias:
+            elegibles = {str(tecnico["id"]): tecnico for tecnico in tecnicos}
+            pasar_a = request.form["pasar_a"]
+            if pasar_a and pasar_a not in elegibles:
+                abort(400)
+            repartir(incidencias, elegibles.get(pasar_a))
+
     usuario = conexion.execute(
         "UPDATE usuarios SET rol = %s, activo = %s, pendiente = FALSE WHERE id = %s RETURNING nombre",
         (rol, activo == "si", usuario_id),

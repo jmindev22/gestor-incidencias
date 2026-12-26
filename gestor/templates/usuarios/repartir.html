@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titulo %}Repartir incidencias{% endblock %}
+
+{% block contenido %}
+<h1 class="h3">Repartir las incidencias de {{ usuario.nombre }}</h1>
+<p>Va a dejar de ser técnico y todavía tiene {{ total }} sin resolver. Elige quién se queda con ellas.</p>
+<form class="col-md-6" action="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}" method="post">
+  <input type="hidden" name="rol" value="{{ rol }}">
+  <input type="hidden" name="activo" value="{{ activo }}">
+  <label class="form-label" for="pasar_a">Pasar a</label>
+  <select class="form-select mb-3" id="pasar_a" name="pasar_a">
+    {% for tecnico in tecnicos %}
+    <option value="{{ tecnico.id }}">{{ tecnico.nombre }}</option>
+    {% endfor %}
+    <option value="">Nadie: quedan abiertas y sin técnico</option>
+  </select>
+  <button class="btn btn-primary">Repartir y guardar</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('usuarios.listado') }}">Cancelar</a>
+</form>
+{% endblock %}

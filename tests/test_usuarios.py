@@ -91,6 +91,8 @@ def test_no_se_asigna_a_un_tecnico_desactivado(app, empleado, tecnico, otro_tecn
     datos = {"titulo": "No imprime", "descripcion": "No responde", "impacto": 2, "urgencia": 2}
     url = empleado.post("/incidencias/nueva", data=datos).location
     tecnico.post(f"{url}/quedarmela")
+    resuelta = {"estado": "resuelta", "impacto": 2, "urgencia": 2, "tecnico_id": marta}
+    tecnico.post(f"{url}/gestionar", data=resuelta)
     editar(admin, marta, "tecnico", "no")
     editar(admin, pablo, "tecnico", "no")
 
@@ -147,3 +149,40 @@ def test_quien_no_puede_eliminar(app, admin, tecnico):
     assert tecnico.post(f"/usuarios/{elena}/eliminar").status_code == 403
     respuesta = admin.post(f"/usuarios/{elena}/eliminar", follow_redirects=True)
     assert "No puedes eliminar tu propia cuenta" in respuesta.text
+
+
+@pytest.fixture
+def en_curso(app, empleado, tecnico):
+    """Incidencia que tiene Marta en curso."""
+    datos = {"titulo": "No imprime", "descripcion": "No responde", "impacto": 2, "urgencia": 2}
+    url = empleado.post("/incidencias/nueva", data=datos).location
+    tecnico.post(f"{url}/quedarmela")
+    cambios = {"estado": "en_curso", "impacto": 2, "urgencia": 2, "tecnico_id": id_de_usuario(app, "Marta")}
+    tecnico.post(f"{url}/gestionar", data=cambios)
+    return url
+
+
+def test_al_desactivar_un_tecnico_se_reparten_sus_incidencias(app, admin, tecnico, otro_tecnico, en_curso):
+    marta, pablo = id_de_usuario(app, "Marta"), id_de_usuario(app, "Pablo")
+    assert "todavía tiene 1 sin resolver" in editar(admin, marta, "tecnico", "no").text
+    assert tecnico.get("/").status_code == 200
+
+    admin.post(f"/usuarios/{marta}/editar", data={"rol": "tecnico", "activo": "no", "pasar_a": pablo})
+    assert tecnico.get("/").location == "/login"
+    pagina = admin.get(en_curso).text
+    assert "asigna la incidencia a Pablo" in pagina
+    assert "Pablo está trabajando en ella" in pagina
+
+
+def test_repartir_sin_elegir_a_nadie(app, admin, en_curso):
+    marta = id_de_usuario(app, "Marta")
+    admin.post(f"/usuarios/{marta}/editar", data={"rol": "empleado", "activo": "si", "pasar_a": ""})
+    pagina = admin.get(en_curso).text
+    assert "abierta y sin técnico" in pagina
+    assert "Asígnala a un técnico" in pagina
+
+
+def test_repartir_a_quien_no_es_tecnico(app, admin, tecnico, en_curso):
+    datos = {"rol": "tecnico", "activo": "no", "pasar_a": id_de_usuario(app, "Ana")}
+    assert admin.post(f"/usuarios/{id_de_usuario(app, 'Marta')}/editar", data=datos).status_code == 400
+    assert tecnico.get("/").status_code == 200
