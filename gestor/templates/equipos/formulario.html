@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">{{ titulo }}</h1>
+<form method="post">
+  <div class="row g-3 mb-3">
+    {% for campo, etiqueta, obligatorio in [
+      ('codigo', 'Código', true),
+      ('marca', 'Marca', true),
+      ('modelo', 'Modelo', true),
+      ('numero_serie', 'Número de serie', false),
+      ('ubicacion', 'Ubicación', false),
+    ] %}
+    <div class="col-md-6">
+      <label class="form-label" for="{{ campo }}">{{ etiqueta }}</label>
+      <input class="form-control" id="{{ campo }}" name="{{ campo }}" value="{{ datos[campo] or '' }}" {{ 'required' if obligatorio }}>
+    </div>
+    {% endfor %}
+    <div class="col-md-6">
+      <label class="form-label" for="tipo">Tipo</label>
+      <select class="form-select" id="tipo" name="tipo">
+        {% for valor, (texto, _) in tipos_equipo.items() %}
+        <option value="{{ valor }}" {{ 'selected' if valor == datos.tipo }}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="estado">Estado</label>
+      <select class="form-select" id="estado" name="estado">
+        {% for valor, texto in estados_equipo.items() %}
+        <option value="{{ valor }}" {{ 'selected' if valor == datos.estado }}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="usuario_id">Usuario</label>
+      <select class="form-select" id="usuario_id" name="usuario_id">
+        <option value="">Sin asignar</option>
+        {% for usuario in usuarios %}
+        <option value="{{ usuario.id }}" {{ 'selected' if usuario.id == datos.usuario_id }}>{{ usuario.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-primary">Guardar</button>
+</form>
+{% endblock %}

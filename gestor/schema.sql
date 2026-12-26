@@ -9,11 +9,16 @@ CREATE TABLE usuarios (
 CREATE TABLE equipos (
     id SERIAL PRIMARY KEY,
     codigo TEXT NOT NULL UNIQUE,
-    tipo TEXT NOT NULL CHECK (tipo IN ('portatil', 'sobremesa', 'monitor', 'impresora', 'movil', 'otro')),
+    tipo TEXT NOT NULL CHECK (
+        tipo IN ('portatil', 'sobremesa', 'monitor', 'impresora', 'movil', 'router', 'switch', 'servidor', 'otro')
+    ),
     marca TEXT NOT NULL,
     modelo TEXT NOT NULL,
     numero_serie TEXT UNIQUE,
-    estado TEXT NOT NULL DEFAULT 'disponible' CHECK (estado IN ('disponible', 'asignado', 'en_reparacion', 'retirado')),
+    estado TEXT NOT NULL DEFAULT 'disponible' CHECK (
+        estado IN ('disponible', 'asignado', 'comun', 'en_reparacion', 'retirado')
+    ),
+    ubicacion TEXT NOT NULL DEFAULT '',
     usuario_id INTEGER REFERENCES usuarios (id)
 );
 

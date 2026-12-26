@@ -66,6 +66,18 @@ def tecnico_required(vista):
     return comprobar
 
 
+def soporte_required(vista):
+    """Solo para técnicos y administradores."""
+    @wraps(vista)
+    @login_required
+    def comprobar(**kwargs):
+        if g.usuario["rol"] == "empleado":
+            abort(403)
+        return vista(**kwargs)
+
+    return comprobar
+
+
 @bp.route("/registro", methods=("GET", "POST"))
 def registro():
     if request.method == "POST":

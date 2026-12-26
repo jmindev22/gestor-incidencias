@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block titulo %}Equipos{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ 'Mis equipos' if g.usuario.rol == 'empleado' else 'Equipos' }}</h1>
+  {% if g.usuario.rol != 'empleado' %}
+  <a class="btn btn-primary" href="{{ url_for('equipos.nuevo') }}">Nuevo equipo</a>
+  {% endif %}
+</div>
+
+<form class="row g-2 align-items-end mb-4">
+  <div class="col-sm-3">
+    <label class="form-label" for="tipo">Tipo</label>
+    <select class="form-select" id="tipo" name="tipo">
+      <option value="">Todos</option>
+      {% for valor, (texto, _) in tipos_equipo.items() %}
+      <option value="{{ valor }}" {{ 'selected' if valor == tipo }}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label" for="estado">Estado</label>
+    <select class="form-select" id="estado" name="estado">
+      <option value="">Todos</option>
+      {% for valor, texto in estados_equipo.items() %}
+      <option value="{{ valor }}" {{ 'selected' if valor == estado }}>{{ texto }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-secondary">Filtrar</button>
+  </div>
+</form>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+  {% for equipo in equipos %}
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body">
+        <i class="bi bi-{{ tipos_equipo[equipo.tipo][1] }} display-4 text-secondary" aria-hidden="true"></i>
+        <h2 class="h6 mt-2 mb-1">
+          <a class="stretched-link link-dark text-decoration-none" href="{{ url_for('equipos.detalle', equipo_id=equipo.id) }}">{{ equipo.marca }} {{ equipo.modelo }}</a>
+        </h2>
+        <p class="text-secondary small mb-2">{{ tipos_equipo[equipo.tipo][0] }} · {{ equipo.codigo }}</p>
+        <span class="badge text-bg-{{ colores_equipo[equipo.estado] }}">{{ estados_equipo[equipo.estado] }}</span>
+        <p class="small mt-2 mb-0">{{ equipo.usuario or equipo.ubicacion }}</p>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <p>No hay equipos.</p>
+  {% endfor %}
+</div>
+{% endblock %}
