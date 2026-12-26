@@ -11,7 +11,8 @@ ESTADOS = {
     "resuelta": "Resuelta",
     "cerrada": "Cerrada",
 }
-NIVELES = {1: "Alto", 2: "Medio", 3: "Bajo"}
+IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
+URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
 
 
@@ -26,7 +27,12 @@ CAMBIOS = {
 
 @bp.app_context_processor
 def textos():
-    return {"estados": ESTADOS, "niveles": NIVELES, "prioridades": PRIORIDADES}
+    return {
+        "estados": ESTADOS,
+        "impactos": IMPACTOS,
+        "urgencias": URGENCIAS,
+        "prioridades": PRIORIDADES,
+    }
 
 
 def obtener_incidencia(incidencia_id):
@@ -106,7 +112,7 @@ def nueva():
 
         if not titulo or not descripcion:
             flash("El título y la descripción son obligatorios.", "danger")
-        elif impacto not in NIVELES or urgencia not in NIVELES:
+        elif impacto not in IMPACTOS or urgencia not in URGENCIAS:
             flash("Elige el impacto y la urgencia.", "danger")
         else:
             conexion = get_db()

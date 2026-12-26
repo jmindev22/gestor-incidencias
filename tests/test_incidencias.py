@@ -16,6 +16,7 @@ def test_crear_incidencia(empleado):
     assert "No imprime" in pagina
     assert "Abierta" in pagina
     assert "Alta" in pagina
+    assert "impacto medio, urgencia alta" in pagina
     assert "Sin asignar" in pagina
 
 
