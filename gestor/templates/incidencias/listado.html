@@ -52,7 +52,7 @@
         <td>{{ incidencia.id }}</td>
         <td><a href="{{ url_for('incidencias.detalle', incidencia_id=incidencia.id) }}">{{ incidencia.titulo }}</a></td>
         <td>{{ prioridades[incidencia.prioridad] }}</td>
-        <td>{{ estados[incidencia.estado] }}</td>
+        <td><span class="badge text-bg-{{ colores[incidencia.estado] }}">{{ estados[incidencia.estado] }}</span></td>
         <td>{{ incidencia.creador }}</td>
         <td>{{ incidencia.tecnico or 'Sin asignar' }}</td>
         <td>{{ incidencia.creada_en.strftime('%d/%m/%Y') }}</td>

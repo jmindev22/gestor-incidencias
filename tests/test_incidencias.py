@@ -108,6 +108,25 @@ def test_recorrido_completo(app, empleado, tecnico):
     assert "Estado cambiado a: cerrada" in cambiar_estado(empleado, url, "cerrada")
 
 
+def test_la_ayuda_explica_el_siguiente_paso(app, empleado, tecnico):
+    url = crear_incidencia(empleado)
+    assert "pendiente de que un técnico la empiece" in empleado.get(url).text
+    assert "Asígnala a un técnico" in tecnico.get(url).text
+
+    asignar_a_marta(app, tecnico, url)
+    assert "Falta empezarla" in tecnico.get(url).text
+    cambiar_estado(tecnico, url, "en_curso")
+    assert "Marta está trabajando en ella" in empleado.get(url).text
+    assert "márcala como resuelta" in tecnico.get(url).text
+
+    cambiar_estado(tecnico, url, "resuelta")
+    assert "Comprueba si está arreglado" in empleado.get(url).text
+    assert "Falta que Ana confirme" in tecnico.get(url).text
+
+    cambiar_estado(empleado, url, "cerrada")
+    assert "No queda nada pendiente" in empleado.get(url).text
+
+
 def test_cambios_de_estado_no_permitidos(app, empleado, tecnico):
     url = crear_incidencia(empleado)
     asignar_a_marta(app, tecnico, url)

@@ -11,6 +11,12 @@ ESTADOS = {
     "resuelta": "Resuelta",
     "cerrada": "Cerrada",
 }
+COLORES = {
+    "abierta": "primary",
+    "en_curso": "warning",
+    "resuelta": "success",
+    "cerrada": "secondary",
+}
 IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
 URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
@@ -29,6 +35,7 @@ CAMBIOS = {
 def textos():
     return {
         "estados": ESTADOS,
+        "colores": COLORES,
         "impactos": IMPACTOS,
         "urgencias": URGENCIAS,
         "prioridades": PRIORIDADES,
@@ -64,6 +71,27 @@ def cambios_posibles(incidencia):
         if cambio["desde"] == incidencia["estado"] and permitido:
             botones[estado] = cambio["boton"]
     return botones
+
+
+def siguiente_paso(incidencia):
+    estado = incidencia["estado"]
+    if estado == "cerrada":
+        return "La incidencia está cerrada. No queda nada pendiente."
+    if estado == "resuelta":
+        if incidencia["creada_por"] == g.usuario["id"]:
+            return "Comprueba si está arreglado. Si es así, confirma el cierre; si no, reábrela."
+        return f"Falta que {incidencia['creador']} confirme el cierre. Si no contesta, puedes cerrarla tú."
+
+    if g.usuario["rol"] == "tecnico":
+        if estado == "en_curso":
+            return "Cuando esté arreglada, márcala como resuelta."
+        if incidencia["tecnico_id"] is None:
+            return "Asígnala a un técnico para poder empezarla."
+        return f"Asignada a {incidencia['tecnico']}. Falta empezarla."
+
+    if estado == "en_curso":
+        return f"{incidencia['tecnico']} está trabajando en ella. Puedes añadir información en los comentarios."
+    return "Está pendiente de que un técnico la empiece."
 
 
 @bp.route("/")
@@ -154,6 +182,7 @@ def detalle(incidencia_id):
         comentarios=comentarios,
         tecnicos=tecnicos,
         cambios=cambios_posibles(incidencia),
+        ayuda=siguiente_paso(incidencia),
     )
 
 

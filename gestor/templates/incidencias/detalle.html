@@ -9,9 +9,18 @@
   N.º {{ incidencia.id }}, creada por {{ incidencia.creador }} el {{ incidencia.creada_en.strftime('%d/%m/%Y a las %H:%M') }}
 </p>
 
+<ol class="list-unstyled d-flex gap-1 text-center mb-2">
+  {% for valor, texto in estados.items() %}
+  {% if valor == incidencia.estado %}
+  <li class="flex-fill rounded py-1 fw-bold text-bg-{{ colores[valor] }}" aria-current="step">{{ texto }}</li>
+  {% else %}
+  <li class="flex-fill rounded py-1 bg-light text-secondary">{{ texto }}</li>
+  {% endif %}
+  {% endfor %}
+</ol>
+<p>{{ ayuda }}</p>
+
 <dl class="row">
-  <dt class="col-sm-3">Estado</dt>
-  <dd class="col-sm-9">{{ estados[incidencia.estado] }}</dd>
   <dt class="col-sm-3">Prioridad</dt>
   <dd class="col-sm-9">
     {{ prioridades[incidencia.prioridad] }}
