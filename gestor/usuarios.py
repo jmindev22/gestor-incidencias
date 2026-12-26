@@ -53,6 +53,29 @@ def nuevo():
     return render_template("usuarios/nuevo.html")
 
 
+@bp.route("/<int:usuario_id>/eliminar", methods=("POST",))
+@admin_required
+def eliminar(usuario_id):
+    if usuario_id == g.usuario["id"]:
+        flash("No puedes eliminar tu propia cuenta.", "danger")
+        return redirect(url_for("usuarios.listado"))
+
+    conexion = get_db()
+    try:
+        usuario = conexion.execute(
+            "DELETE FROM usuarios WHERE id = %s RETURNING nombre", (usuario_id,)
+        ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        conexion.rollback()
+        flash("Esa cuenta tiene incidencias, comentarios o equipos a su nombre. Desactívala.", "danger")
+        return redirect(url_for("usuarios.listado"))
+    if usuario is None:
+        abort(404)
+    conexion.commit()
+    flash(f"Cuenta de {usuario['nombre']} eliminada.", "success")
+    return redirect(url_for("usuarios.listado"))
+
+
 @bp.route("/<int:usuario_id>/editar", methods=("POST",))
 @admin_required
 def editar(usuario_id):

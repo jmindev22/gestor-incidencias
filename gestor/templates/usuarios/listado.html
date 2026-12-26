@@ -11,7 +11,7 @@
 <div class="table-responsive">
   <table class="table align-middle">
     <thead>
-      <tr><th>Nombre</th><th>Email</th><th>Rol y cuenta</th></tr>
+      <tr><th>Nombre</th><th>Email</th><th>Rol y cuenta</th><th></th></tr>
     </thead>
     <tbody>
       {% for usuario in usuarios %}
@@ -40,6 +40,13 @@
               <option value="no" {{ 'selected' if not usuario.activo }}>Desactivada</option>
             </select>
             <button class="btn btn-outline-primary btn-sm">Guardar</button>
+          </form>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          {% if usuario.id != g.usuario.id %}
+          <form action="{{ url_for('usuarios.eliminar', usuario_id=usuario.id) }}" method="post" onsubmit="return confirm('¿Eliminar esta cuenta? No se puede deshacer.')">
+            <button class="btn btn-outline-danger btn-sm" aria-label="Eliminar a {{ usuario.nombre }}">Eliminar</button>
           </form>
           {% endif %}
         </td>

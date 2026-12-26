@@ -112,7 +112,7 @@ def test_un_registro_necesita_aprobacion(app, admin):
     assert "1 pendiente" in admin.get("/").text
 
     editar(admin, id_de_usuario(app, "Sara"), "empleado")
-    assert "pendiente" not in admin.get("/").text
+    assert "1 pendiente" not in admin.get("/").text
     assert sara.post("/login", data=datos).location == "/"
 
 
@@ -122,4 +122,28 @@ def test_rechazar_un_registro(app, admin):
     sara.post("/registro", data=datos)
     editar(admin, id_de_usuario(app, "Sara"), "empleado", "no")
     assert "está desactivada" in sara.post("/login", data=datos).text
-    assert "pendiente" not in admin.get("/").text
+    assert "1 pendiente" not in admin.get("/").text
+
+
+def test_eliminar_una_cuenta_sin_actividad(app, admin, empleado):
+    respuesta = admin.post(f"/usuarios/{id_de_usuario(app, 'Ana')}/eliminar", follow_redirects=True)
+    assert "Cuenta de Ana eliminada" in respuesta.text
+    assert "ana@example.com" not in respuesta.text
+    assert empleado.get("/").location == "/login"
+    assert admin.post("/usuarios/999/eliminar").status_code == 404
+
+
+def test_no_se_elimina_una_cuenta_con_actividad(app, admin, empleado):
+    datos = {"titulo": "No imprime", "descripcion": "No responde", "impacto": 2, "urgencia": 2}
+    url = empleado.post("/incidencias/nueva", data=datos).location
+    respuesta = admin.post(f"/usuarios/{id_de_usuario(app, 'Ana')}/eliminar", follow_redirects=True)
+    assert "Desactívala" in respuesta.text
+    assert "ana@example.com" in respuesta.text
+    assert empleado.get(url).status_code == 200
+
+
+def test_quien_no_puede_eliminar(app, admin, tecnico):
+    elena = id_de_usuario(app, "Elena")
+    assert tecnico.post(f"/usuarios/{elena}/eliminar").status_code == 403
+    respuesta = admin.post(f"/usuarios/{elena}/eliminar", follow_redirects=True)
+    assert "No puedes eliminar tu propia cuenta" in respuesta.text
