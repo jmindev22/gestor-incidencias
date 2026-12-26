@@ -10,6 +10,13 @@ from .db import get_db
 
 bp = Blueprint("auth", __name__)
 
+ROLES = {"empleado": "empleado", "tecnico": "técnico", "admin": "administrador"}
+
+
+@bp.app_context_processor
+def textos():
+    return {"roles": ROLES}
+
 
 def crear_usuario(nombre, email, password, rol="empleado"):
     conexion = get_db()
@@ -111,13 +118,27 @@ def logout():
 @with_appcontext
 def crear_tecnico(nombre, email, password):
     """Crea un usuario con rol de técnico."""
+    crear_desde_consola(nombre, email, password, "tecnico")
+
+
+@click.command("crear-admin")
+@click.option("--nombre", prompt="Nombre")
+@click.option("--email", prompt="Email")
+@click.password_option("--password", prompt="Contraseña", confirmation_prompt="Repite la contraseña")
+@with_appcontext
+def crear_admin(nombre, email, password):
+    """Crea un usuario con rol de administrador."""
+    crear_desde_consola(nombre, email, password, "admin")
+
+
+def crear_desde_consola(nombre, email, password, rol):
     nombre = nombre.strip()
     email = email.strip().lower()
     error = validar_registro(nombre, email, password)
     if error:
         raise click.ClickException(error)
     try:
-        crear_usuario(nombre, email, password, rol="tecnico")
+        crear_usuario(nombre, email, password, rol)
     except psycopg.errors.UniqueViolation:
         raise click.ClickException("Ya existe una cuenta con ese email.")
-    click.echo(f"Técnico creado: {email}")
+    click.echo(f"Cuenta de {ROLES[rol]} creada: {email}")

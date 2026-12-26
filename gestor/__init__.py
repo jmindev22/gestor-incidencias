@@ -19,6 +19,7 @@ def create_app(config=None):
     app.register_blueprint(auth.bp)
     app.register_blueprint(incidencias.bp)
     app.cli.add_command(auth.crear_tecnico)
+    app.cli.add_command(auth.crear_admin)
 
     @app.route("/")
     @auth.login_required

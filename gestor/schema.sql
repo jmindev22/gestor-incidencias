@@ -3,7 +3,7 @@ CREATE TABLE usuarios (
     nombre TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico'))
+    rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico', 'admin'))
 );
 
 CREATE TABLE equipos (
@@ -39,5 +39,13 @@ CREATE TABLE comentarios (
     incidencia_id INTEGER NOT NULL REFERENCES incidencias (id) ON DELETE CASCADE,
     usuario_id INTEGER NOT NULL REFERENCES usuarios (id),
     texto TEXT NOT NULL,
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE historial (
+    id SERIAL PRIMARY KEY,
+    incidencia_id INTEGER NOT NULL REFERENCES incidencias (id) ON DELETE CASCADE,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios (id),
+    accion TEXT NOT NULL,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );

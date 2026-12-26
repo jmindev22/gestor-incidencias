@@ -48,11 +48,12 @@ def test_login_incorrecto(empleado, email):
     assert empleado.get("/").location == "/login"
 
 
-def test_crear_tecnico(app, client):
-    datos = ["crear-tecnico", "--nombre", "Marta", "--email", "marta@example.com", "--password", "clave-de-marta"]
+@pytest.mark.parametrize("comando, rol", [("crear-tecnico", "técnico"), ("crear-admin", "administrador")])
+def test_crear_cuentas_desde_la_consola(app, client, comando, rol):
+    datos = [comando, "--nombre", "Marta", "--email", "marta@example.com", "--password", "clave-de-marta"]
     runner = app.test_cli_runner()
-    assert "Técnico creado" in runner.invoke(args=datos).output
+    assert f"Cuenta de {rol} creada" in runner.invoke(args=datos).output
     assert "Ya existe una cuenta" in runner.invoke(args=datos).output
 
     client.post("/login", data={"email": "marta@example.com", "password": "clave-de-marta"})
-    assert "Marta (técnico)" in client.get("/").text
+    assert f"Marta ({rol})" in client.get("/").text

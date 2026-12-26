@@ -16,7 +16,7 @@ TEST_DATABASE_URL = os.environ.get(
 def app():
     app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": TEST_DATABASE_URL})
     with app.app_context():
-        get_db().execute("DROP TABLE IF EXISTS comentarios, incidencias, equipos, usuarios")
+        get_db().execute("DROP TABLE IF EXISTS historial, comentarios, incidencias, equipos, usuarios")
         init_db()
     return app
 
@@ -35,11 +35,25 @@ def empleado(client):
     return client
 
 
+def cliente_con_sesion(app, nombre, rol):
+    email = f"{nombre.lower()}@example.com"
+    with app.app_context():
+        crear_usuario(nombre, email, "clave-de-prueba", rol)
+    cliente = app.test_client()
+    cliente.post("/login", data={"email": email, "password": "clave-de-prueba"})
+    return cliente
+
+
 @pytest.fixture
 def tecnico(app):
-    """Otro cliente, con la sesión iniciada como Marta, una técnica."""
-    with app.app_context():
-        crear_usuario("Marta", "marta@example.com", "clave-de-marta", rol="tecnico")
-    cliente = app.test_client()
-    cliente.post("/login", data={"email": "marta@example.com", "password": "clave-de-marta"})
-    return cliente
+    return cliente_con_sesion(app, "Marta", "tecnico")
+
+
+@pytest.fixture
+def otro_tecnico(app):
+    return cliente_con_sesion(app, "Pablo", "tecnico")
+
+
+@pytest.fixture
+def admin(app):
+    return cliente_con_sesion(app, "Elena", "admin")
