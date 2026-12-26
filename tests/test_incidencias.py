@@ -67,6 +67,28 @@ def test_las_mas_prioritarias_salen_primero(tecnico):
     assert pagina.index("Servidor caído") < pagina.index("Cambiar ratón")
 
 
+def test_ordenar_por_cualquier_columna(app, empleado, tecnico):
+    primera = crear_incidencia(empleado, titulo="Ratón roto", impacto=1, urgencia=1)
+    segunda = crear_incidencia(tecnico, titulo="avería en el router", impacto=3, urgencia=3)
+    tecnico.post(f"{primera}/quedarmela")
+    gestionar(tecnico, primera, estado="cerrada", tecnico_id=id_de_usuario(app, "Marta"))
+
+    def sale_antes(url, otra, orden):
+        pagina = tecnico.get(f"/incidencias/?{orden}").text
+        return pagina.index(f'href="{url}"') < pagina.index(f'href="{otra}"')
+
+    assert sale_antes(primera, segunda, "orden=numero")
+    assert sale_antes(primera, segunda, "orden=prioridad")
+    assert sale_antes(primera, segunda, "orden=fecha")
+    assert sale_antes(primera, segunda, "orden=creador")
+    assert sale_antes(segunda, primera, "orden=titulo")
+    assert sale_antes(segunda, primera, "orden=estado")
+    assert sale_antes(segunda, primera, "orden=fecha&sentido=desc")
+    assert sale_antes(primera, segunda, "orden=tecnico")
+    assert sale_antes(primera, segunda, "orden=tecnico&sentido=desc")
+    assert sale_antes(primera, segunda, "orden=inventado")
+
+
 def id_de_usuario(app, nombre):
     with app.app_context():
         return get_db().execute("SELECT id FROM usuarios WHERE nombre = %s", (nombre,)).fetchone()["id"]

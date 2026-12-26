@@ -9,6 +9,8 @@
 </div>
 
 <form class="row g-2 align-items-end mb-3">
+  <input type="hidden" name="orden" value="{{ orden }}">
+  <input type="hidden" name="sentido" value="{{ sentido }}">
   <div class="col-6 col-md-3">
     <label class="form-label" for="estado">Estado</label>
     <select class="form-select" id="estado" name="estado">
@@ -37,13 +39,15 @@
   <table class="table">
     <thead>
       <tr>
-        <th>N.º</th>
-        <th>Título</th>
-        <th>Prioridad</th>
-        <th>Estado</th>
-        <th>Creada por</th>
-        <th>Técnico</th>
-        <th>Fecha</th>
+        {% for clave, (texto, _) in columnas.items() %}
+        {% set activa = clave == orden %}
+        {% set nuevo_sentido = 'desc' if activa and sentido == 'asc' else 'asc' %}
+        <th {% if activa %}aria-sort="{{ 'ascending' if sentido == 'asc' else 'descending' }}"{% endif %}>
+          <a class="link-dark text-decoration-none text-nowrap" href="{{ url_for('incidencias.listado', estado=estado or None, prioridad=prioridad, orden=clave, sentido=nuevo_sentido) }}">
+            {{ texto }} {% if activa %}{{ '▲' if sentido == 'asc' else '▼' }}{% endif %}
+          </a>
+        </th>
+        {% endfor %}
       </tr>
     </thead>
     <tbody>
@@ -55,7 +59,7 @@
         <td><span class="badge text-bg-{{ colores[incidencia.estado] }}">{{ estados[incidencia.estado] }}</span></td>
         <td>{{ incidencia.creador }}</td>
         <td>{{ incidencia.tecnico or 'Sin asignar' }}</td>
-        <td>{{ incidencia.creada_en.strftime('%d/%m/%Y') }}</td>
+        <td>{{ incidencia.creada_en.strftime('%d/%m/%Y %H:%M') }}</td>
       </tr>
       {% endfor %}
     </tbody>

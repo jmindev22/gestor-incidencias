@@ -23,6 +23,20 @@ IMPACTOS = {1: "Alto", 2: "Medio", 3: "Bajo"}
 URGENCIAS = {1: "Alta", 2: "Media", 3: "Baja"}
 PRIORIDADES = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja", 5: "Muy baja"}
 
+# Columnas del listado: título y expresión SQL por la que se ordenan.
+COLUMNAS = {
+    "numero": ("N.º", "i.id"),
+    "titulo": ("Título", "lower(i.titulo)"),
+    "prioridad": ("Prioridad", "i.prioridad"),
+    "estado": (
+        "Estado",
+        "array_position(ARRAY['abierta', 'en_curso', 'resuelta', 'cerrada'], i.estado)",
+    ),
+    "creador": ("Creada por", "lower(creador.nombre)"),
+    "tecnico": ("Técnico", "lower(tecnico.nombre)"),
+    "fecha": ("Fecha", "i.creada_en"),
+}
+
 # Texto que aparece en la línea temporal al llegar a cada estado.
 ACCIONES = {
     "abierta": "vuelve a abrir la incidencia",
@@ -108,6 +122,10 @@ def apuntar(incidencia_id, accion):
 def listado():
     estado = request.args.get("estado")
     prioridad = request.args.get("prioridad", type=int)
+    orden = request.args.get("orden")
+    if orden not in COLUMNAS:
+        orden = "prioridad"
+    sentido = "desc" if request.args.get("sentido") == "desc" else "asc"
     condiciones = []
     valores = []
 
@@ -130,11 +148,18 @@ def listado():
     """
     if condiciones:
         consulta += " WHERE " + " AND ".join(condiciones)
-    consulta += " ORDER BY i.prioridad, i.creada_en"
+    expresion = COLUMNAS[orden][1]
+    consulta += f" ORDER BY {expresion} {sentido} NULLS LAST, i.creada_en, i.id"
 
     incidencias = get_db().execute(consulta, valores).fetchall()
     return render_template(
-        "incidencias/listado.html", incidencias=incidencias, estado=estado, prioridad=prioridad
+        "incidencias/listado.html",
+        incidencias=incidencias,
+        columnas=COLUMNAS,
+        estado=estado,
+        prioridad=prioridad,
+        orden=orden,
+        sentido=sentido,
     )
 
 
