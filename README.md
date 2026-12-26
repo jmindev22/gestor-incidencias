@@ -2,7 +2,7 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. Las cuentas, las incidencias y el inventario ya funcionan. Faltan el panel principal y la API.
+**Estado:** en desarrollo. Las cuentas, las incidencias, el inventario y el panel ya funcionan. Falta la API.
 
 ## Qué se puede hacer
 
@@ -13,6 +13,16 @@ Aplicación web para gestionar las incidencias informáticas y el inventario de 
 Cada incidencia tiene una línea temporal con todo lo que ha pasado: quién la creó, a quién se asignó, cada cambio de estado o prioridad y los comentarios.
 
 Al abrir una incidencia se puede indicar el equipo afectado, y la ficha de cada equipo muestra las averías que ha tenido.
+
+El panel de inicio cambia según el rol y destaca lo más urgente. Cada incidencia tiene un plazo de resolución que depende de su prioridad:
+
+| Prioridad | Plazo |
+|---|---|
+| Crítica | 4 horas |
+| Alta | 8 horas |
+| Media | 1 día |
+| Baja | 3 días |
+| Muy baja | 7 días |
 
 Los listados tienen buscador, filtros y páginas. Técnicos y administradores pueden exportarlos a CSV.
 
