@@ -2,7 +2,14 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. De momento se puede crear una cuenta, iniciar sesión y ver cuántas incidencias hay abiertas.
+**Estado:** en desarrollo. Las cuentas y la gestión de incidencias ya funcionan. Falta el inventario de equipos.
+
+## Qué se puede hacer
+
+- **Empleados:** abrir incidencias, seguir las suyas, comentarlas y confirmar que están resueltas o reabrirlas.
+- **Técnicos:** ver todas las incidencias, filtrarlas, asignarlas y cambiar su estado.
+
+La prioridad se calcula a partir del impacto y la urgencia. Cada incidencia pasa por estos estados: abierta, en curso, resuelta y cerrada.
 
 ## Tecnologías
 
