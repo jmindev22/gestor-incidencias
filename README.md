@@ -2,7 +2,7 @@
 
 Aplicación web para gestionar las incidencias informáticas y el inventario de equipos de una empresa pequeña.
 
-**Estado:** en desarrollo. La aplicación y la API ya funcionan. Faltan el diseño y la publicación.
+**Estado:** en desarrollo. La aplicación y la API ya funcionan. Falta publicarla.
 
 ## Qué se puede hacer
 
@@ -32,7 +32,7 @@ La prioridad se calcula a partir del impacto y la urgencia. Los estados son: abi
 
 - Python y Flask
 - PostgreSQL
-- HTML, Bootstrap y Bootstrap Icons
+- HTML, CSS, Bootstrap y Bootstrap Icons
 - pytest
 
 ## Instalación
