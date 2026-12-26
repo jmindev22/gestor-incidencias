@@ -18,11 +18,14 @@ def textos():
     return {"roles": ROLES}
 
 
-def crear_usuario(nombre, email, password, rol="empleado"):
+def crear_usuario(nombre, email, password, rol="empleado", cambiar_password=False):
     conexion = get_db()
     conexion.execute(
-        "INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (%s, %s, %s, %s)",
-        (nombre, email, generate_password_hash(password), rol),
+        """
+        INSERT INTO usuarios (nombre, email, password_hash, rol, cambiar_password)
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (nombre, email, generate_password_hash(password), rol, cambiar_password),
     )
     conexion.commit()
 
@@ -40,7 +43,7 @@ def cargar_usuario():
     g.usuario = None
     if "usuario_id" in session:
         g.usuario = get_db().execute(
-            "SELECT id, nombre, email, rol FROM usuarios WHERE id = %s",
+            "SELECT id, nombre, email, rol, cambiar_password FROM usuarios WHERE id = %s AND activo",
             (session["usuario_id"],),
         ).fetchone()
 
@@ -50,6 +53,8 @@ def login_required(vista):
     def comprobar(**kwargs):
         if g.usuario is None:
             return redirect(url_for("auth.login"))
+        if g.usuario["cambiar_password"] and request.endpoint != "auth.cambiar_password":
+            return redirect(url_for("auth.cambiar_password"))
         return vista(**kwargs)
 
     return comprobar
@@ -72,6 +77,17 @@ def soporte_required(vista):
     @login_required
     def comprobar(**kwargs):
         if g.usuario["rol"] == "empleado":
+            abort(403)
+        return vista(**kwargs)
+
+    return comprobar
+
+
+def admin_required(vista):
+    @wraps(vista)
+    @login_required
+    def comprobar(**kwargs):
+        if g.usuario["rol"] != "admin":
             abort(403)
         return vista(**kwargs)
 
@@ -105,14 +121,17 @@ def login():
     if request.method == "POST":
         email = request.form["email"].strip().lower()
         usuario = get_db().execute(
-            "SELECT id, password_hash FROM usuarios WHERE email = %s", (email,)
+            "SELECT id, password_hash, activo FROM usuarios WHERE email = %s", (email,)
         ).fetchone()
 
-        if usuario and check_password_hash(usuario["password_hash"], request.form["password"]):
+        if not usuario or not check_password_hash(usuario["password_hash"], request.form["password"]):
+            flash("Email o contraseña incorrectos.", "danger")
+        elif not usuario["activo"]:
+            flash("Tu cuenta está desactivada. Habla con el administrador.", "danger")
+        else:
             session.clear()
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))
-        flash("Email o contraseña incorrectos.", "danger")
 
     return render_template("login.html")
 
@@ -121,6 +140,36 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("auth.login"))
+
+
+@bp.route("/cambiar-password", methods=("GET", "POST"))
+@login_required
+def cambiar_password():
+    if request.method == "POST":
+        conexion = get_db()
+        nueva = request.form["nueva"]
+        usuario = conexion.execute(
+            "SELECT password_hash FROM usuarios WHERE id = %s", (g.usuario["id"],)
+        ).fetchone()
+
+        if not check_password_hash(usuario["password_hash"], request.form["actual"]):
+            flash("La contraseña actual no es correcta.", "danger")
+        elif len(nueva) < 8:
+            flash("La contraseña debe tener al menos 8 caracteres.", "danger")
+        elif nueva != request.form["repetida"]:
+            flash("Las contraseñas nuevas no coinciden.", "danger")
+        elif nueva == request.form["actual"]:
+            flash("La contraseña nueva tiene que ser distinta.", "danger")
+        else:
+            conexion.execute(
+                "UPDATE usuarios SET password_hash = %s, cambiar_password = FALSE WHERE id = %s",
+                (generate_password_hash(nueva), g.usuario["id"]),
+            )
+            conexion.commit()
+            flash("Contraseña cambiada.", "success")
+            return redirect(url_for("inicio"))
+
+    return render_template("cambiar_password.html")
 
 
 @click.command("crear-tecnico")

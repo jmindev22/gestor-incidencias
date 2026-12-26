@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block titulo %}Nueva cuenta{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Nueva cuenta</h1>
+<form class="col-md-6" method="post">
+  <div class="mb-3">
+    <label class="form-label" for="nombre">Nombre</label>
+    <input class="form-control" id="nombre" name="nombre" value="{{ request.form.nombre }}" autocomplete="off" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="email">Email</label>
+    <input class="form-control" type="email" id="email" name="email" value="{{ request.form.email }}" autocomplete="off" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="rol">Rol</label>
+    <select class="form-select" id="rol" name="rol">
+      {% for valor, texto in roles.items() %}
+      <option value="{{ valor }}" {{ 'selected' if valor == request.form.rol }}>{{ texto|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="password">Contraseña temporal</label>
+    <input class="form-control" type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+    <div class="form-text">Mínimo 8 caracteres. Tendrá que cambiarla la primera vez que entre.</div>
+  </div>
+  <button class="btn btn-primary">Crear cuenta</button>
+</form>
+{% endblock %}

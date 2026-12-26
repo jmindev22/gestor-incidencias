@@ -3,7 +3,9 @@ CREATE TABLE usuarios (
     nombre TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico', 'admin'))
+    rol TEXT NOT NULL DEFAULT 'empleado' CHECK (rol IN ('empleado', 'tecnico', 'admin')),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    cambiar_password BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE equipos (

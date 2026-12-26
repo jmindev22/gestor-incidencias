@@ -2,7 +2,7 @@ import os
 
 from flask import Flask, render_template
 
-from . import auth, db, equipos, incidencias
+from . import auth, db, equipos, incidencias, usuarios
 
 
 def create_app(config=None):
@@ -19,6 +19,7 @@ def create_app(config=None):
     app.register_blueprint(auth.bp)
     app.register_blueprint(incidencias.bp)
     app.register_blueprint(equipos.bp)
+    app.register_blueprint(usuarios.bp)
     app.cli.add_command(auth.crear_tecnico)
     app.cli.add_command(auth.crear_admin)
     app.cli.add_command(equipos.cargar_ejemplos)

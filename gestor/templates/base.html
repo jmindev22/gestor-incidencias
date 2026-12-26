@@ -15,7 +15,10 @@
       <form class="d-flex flex-wrap align-items-center gap-3" action="{{ url_for('auth.logout') }}" method="post">
         <a class="link-light" href="{{ url_for('incidencias.listado') }}">Incidencias</a>
         <a class="link-light" href="{{ url_for('equipos.listado') }}">Equipos</a>
-        <span class="text-light">{{ g.usuario.nombre }} ({{ roles[g.usuario.rol] }})</span>
+        {% if g.usuario.rol == 'admin' %}
+        <a class="link-light" href="{{ url_for('usuarios.listado') }}">Usuarios</a>
+        {% endif %}
+        <a class="link-light text-decoration-none" href="{{ url_for('auth.cambiar_password') }}" title="Cambiar contraseña">{{ g.usuario.nombre }} ({{ roles[g.usuario.rol] }})</a>
         <button class="btn btn-outline-light btn-sm">Salir</button>
       </form>
       {% endif %}
