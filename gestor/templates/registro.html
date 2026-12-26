@@ -6,6 +6,7 @@
 <section class="panel panel-estrecho">
   <h1 class="h3 mb-3">Crear cuenta</h1>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
       <label class="form-label" for="nombre">Nombre</label>
       <input class="form-control" id="nombre" name="nombre" value="{{ request.form.nombre }}" autocomplete="name" required>

@@ -66,3 +66,11 @@ CREATE TABLE tokens (
     creado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
     usado_en TIMESTAMPTZ
 );
+
+CREATE TABLE intentos (
+    id SERIAL PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK (tipo IN ('login', 'registro')),
+    ip TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);

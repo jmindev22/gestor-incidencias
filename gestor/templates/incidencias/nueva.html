@@ -6,6 +6,7 @@
 <section class="panel">
 <h1 class="h3 mb-3">Nueva incidencia</h1>
 <form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label" for="titulo">Título</label>
     <input class="form-control" id="titulo" name="titulo" value="{{ request.form.titulo }}" required>

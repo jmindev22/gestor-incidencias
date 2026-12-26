@@ -14,9 +14,14 @@ TEST_DATABASE_URL = os.environ.get(
 
 @pytest.fixture
 def app():
-    app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE_URL": TEST_DATABASE_URL})
+    app = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "test",
+        "DATABASE_URL": TEST_DATABASE_URL,
+        "WTF_CSRF_ENABLED": False,
+    })
     with app.app_context():
-        get_db().execute("DROP TABLE IF EXISTS tokens, historial, comentarios, incidencias, equipos, usuarios")
+        get_db().execute("DROP TABLE IF EXISTS intentos, tokens, historial, comentarios, incidencias, equipos, usuarios")
         init_db()
     return app
 

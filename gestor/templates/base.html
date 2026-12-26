@@ -19,6 +19,7 @@
       <a class="etiqueta marca" href="{{ url_for('inicio') }}">Gestor de incidencias</a>
       {% if g.usuario %}
       <form class="d-flex flex-wrap align-items-center gap-2" action="{{ url_for('auth.logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {{ enlace('incidencias', 'Incidencias') }}
         {{ enlace('equipos', 'Equipos') }}
         {% if g.usuario.rol == 'admin' %}

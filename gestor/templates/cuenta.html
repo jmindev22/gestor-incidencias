@@ -30,6 +30,7 @@
       {{ 'último uso el ' ~ token.usado_en.strftime('%d/%m/%Y a las %H:%M') if token.usado_en else 'sin usar' }}
     </span>
     <form class="ms-auto" action="{{ url_for('cuenta.anular_token', token_id=token.id) }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-outline-danger btn-sm" aria-label="Anular {{ token.nombre }}">Anular</button>
     </form>
   </li>
@@ -38,6 +39,7 @@
 {% endif %}
 
 <form class="row g-2 align-items-end" action="{{ url_for('cuenta.crear_token') }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="col-sm-6">
     <label class="form-label" for="nombre">¿Para qué lo vas a usar?</label>
     <input class="form-control" id="nombre" name="nombre" placeholder="Por ejemplo, Postman" required>

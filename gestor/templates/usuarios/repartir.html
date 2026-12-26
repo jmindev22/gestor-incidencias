@@ -7,6 +7,7 @@
 <h1 class="h3">Repartir las incidencias de {{ usuario.nombre }}</h1>
 <p>Va a dejar de ser técnico y todavía tiene {{ total }} sin resolver. Elige quién se queda con ellas.</p>
 <form class="col-md-6" action="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="rol" value="{{ rol }}">
   <input type="hidden" name="activo" value="{{ activo }}">
   <label class="form-label" for="pasar_a">Pasar a</label>

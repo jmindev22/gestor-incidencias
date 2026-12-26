@@ -6,6 +6,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from flask.cli import with_appcontext
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from . import intentos
 from .db import get_db
 
 bp = Blueprint("auth", __name__)
@@ -102,7 +103,12 @@ def registro():
         password = request.form["password"]
 
         error = validar_registro(nombre, email, password)
+        if error is None and intentos.demasiados("registro"):
+            flash("Demasiados registros desde tu conexión. Prueba dentro de una hora.", "danger")
+            return render_template("registro.html"), 429
+
         if error is None:
+            intentos.apuntar("registro")
             try:
                 crear_usuario(nombre, email, password, pendiente=True)
             except psycopg.errors.UniqueViolation:
@@ -120,17 +126,23 @@ def registro():
 def login():
     if request.method == "POST":
         email = request.form["email"].strip().lower()
+        if intentos.demasiados("login", email):
+            flash("Demasiados intentos. Prueba dentro de 15 minutos.", "danger")
+            return render_template("login.html"), 429
+
         usuario = get_db().execute(
             "SELECT id, password_hash, activo, pendiente FROM usuarios WHERE email = %s", (email,)
         ).fetchone()
 
         if not usuario or not check_password_hash(usuario["password_hash"], request.form["password"]):
+            intentos.apuntar("login", email)
             flash("Email o contraseña incorrectos.", "danger")
         elif usuario["pendiente"]:
             flash("Un administrador todavía tiene que aprobar tu cuenta.", "warning")
         elif not usuario["activo"]:
             flash("Tu cuenta está desactivada. Habla con el administrador.", "danger")
         else:
+            intentos.olvidar("login", email)
             session.clear()
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))

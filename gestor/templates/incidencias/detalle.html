@@ -56,6 +56,7 @@
 
 {% if puede_responder %}
 <form class="d-flex gap-2" action="{{ url_for('incidencias.responder', incidencia_id=incidencia.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button class="btn btn-success" name="respuesta" value="cerrar">Confirmar y cerrar</button>
   <button class="btn btn-outline-secondary" name="respuesta" value="reabrir">Reabrir</button>
 </form>
@@ -63,6 +64,7 @@
 
 {% if g.usuario.rol == 'tecnico' and not incidencia.tecnico_id %}
 <form action="{{ url_for('incidencias.quedarmela', incidencia_id=incidencia.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button class="btn btn-primary">Quedármela</button>
 </form>
 {% endif %}
@@ -71,6 +73,7 @@
 
 {% if puede_gestionar %}
 <form class="panel" action="{{ url_for('incidencias.gestionar', incidencia_id=incidencia.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h2 class="h5">Gestionar</h2>
   <div class="row g-3">
     {% for campo, etiqueta, opciones in [
@@ -114,6 +117,7 @@
 </ol>
 
 <form action="{{ url_for('incidencias.comentar', incidencia_id=incidencia.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label class="form-label" for="texto">Añadir un comentario</label>
   <textarea class="form-control mb-2" id="texto" name="texto" rows="3" required></textarea>
   <button class="btn btn-primary">Comentar</button>
